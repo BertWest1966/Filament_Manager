@@ -1,4 +1,4 @@
-Filament Manager - versie 11.1.3
+Filament Manager - versie 11.1.6
 ================================
 
 Status
@@ -153,6 +153,12 @@ Versie 11.1: scan één spoel; toon alle refills met exact hetzelfde filament-ID
 
 Versie 11.1.1: wis-knop (×) in alle tien zoekvelden: algemeen, Dashboard, catalogus, voorraad, Spoelen, Refills, automatische bestellijst, bestellingen, bibliotheken en logboek. Eén klik/tik wist de zoektekst en herstelt direct de ongefilterde resultaten via dezelfde bestaande zoekfunctie. De onderliggende voorraad-, QR- en Firebase-data blijven ongewijzigd.
 
-Versie 11.1.3: bij Manueel een numeriek gesorteerde keuzelijst van actieve spoelnummers, met filament en resterend niveau. Na selectie verschijnt automatisch dezelfde lijst van exact overeenkomende refills als bij spoelscan. Na refillkeuze blijft de definitieve bevestiging gelden. Scanmodus, Firebase en gegevensopslag blijven behouden.
+Versie 11.1.6: bij Manueel een numeriek gesorteerde keuzelijst van actieve spoelnummers, met filament en resterend niveau. Na selectie verschijnt automatisch dezelfde lijst van exact overeenkomende refills als bij spoelscan. Na refillkeuze blijft de definitieve bevestiging gelden. Scanmodus, Firebase en gegevensopslag blijven behouden.
 
-Versie 11.1.3: bij het aanmaken van een nieuwe spoel is "Na aanmaken automatisch QR-label afdrukken" standaard ingeschakeld. Na succesvol opslaan opent onmiddellijk het bestaande QR-label in de afdrukweergave (één label). Bestaande spoelen wijzigen drukt niet automatisch af. De gebruiker kan het vinkje uitzetten. Voor elke printopdracht geldt maximaal 9 labels (3 x 3 op één A4), ook bij selectie van labels in de voorraad. Bij meer dan 9 geselecteerde labels wordt de volledige opdracht geweigerd met een melding, zodat niets half op een volgende pagina wordt afgedrukt. Data/Firebase ongewijzigd.
+Versie 11.1.6: bij het aanmaken van een nieuwe spoel is "Na aanmaken automatisch QR-label afdrukken" standaard ingeschakeld. Na succesvol opslaan opent onmiddellijk het bestaande QR-label in de afdrukweergave (één label). Bestaande spoelen wijzigen drukt niet automatisch af. De gebruiker kan het vinkje uitzetten. Voor elke printopdracht geldt maximaal 9 labels (3 x 3 op één A4), ook bij selectie van labels in de voorraad. Bij meer dan 9 geselecteerde labels wordt de volledige opdracht geweigerd met een melding, zodat niets half op een volgende pagina wordt afgedrukt. Data/Firebase ongewijzigd.
+
+Versie 11.1.6: nieuwe refills hebben standaard ook de optie om na aanmaken automatisch hun QR-label in de afdrukweergave te openen. De optie kan voor het opslaan uitgezet worden. Bij bewerken wordt niet automatisch geprint. Ook de refill-labels blijven onder de bestaande grens van maximaal 9 per afdrukopdracht. Dubbele actieve refillnummers worden geblokkeerd.
+
+Versie 11.1.6: labelafmetingen hersteld naar 90 x 55 mm. Op één A4 worden maximaal negen labels geplaatst in een raster van twee kolommen en vijf rijen (de laatste plek blijft leeg bij negen labels). Printermarges 7 mm. QR-code en inhoud horizontaal naast elkaar voor leesbaarheid; refillnummer blijft rood. De bestaande automatische labeloptie bij het aanmaken van nieuwe spoelen en nieuwe refills is behouden, standaard aangevinkt en niet actief bij wijzigen van bestaande voorraad. Controleer bij afdrukken A4, schaal 100%, geen automatische schaalverkleining en geen headers/footers.
+
+Versie 11.1.6: labelafmetingen ingesteld op 70 mm breed x 50 mm hoog voor spoelen en refills. Maximaal 9 labels per printopdracht. Automatische labelafdruk bij nieuwe spoelen/refills behouden. Bij printen A4, schaal 100%, kop-/voetteksten uit; controleer werkelijke maat met een proefafdruk.

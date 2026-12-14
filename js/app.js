@@ -5,12 +5,12 @@ const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
 const DEFAULTS={categories:['PLA','PETG','TPU','ABS','ASA','Andere'],types:{PLA:['Basic','Matte'],PETG:['Basic'],TPU:['95A'],ABS:['Basic'],ASA:['Basic'],Andere:[]},colors:[],brands:['Bambu Lab'],suppliers:['Bambu Lab']};
 let state=load();
 if(!Array.isArray(state.rollUsage))state.rollUsage=[];
-state.appVersion='11.1.3';
+state.appVersion='11.1.6';
 let currentView='dashboard',previousView='dashboard',stockMode='spools',stockSortMode='filament',editFilamentId=null,editSpoolId=null,editRefillId=null,activeLibraryKind='colors',editingLibraryValue=null;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random()}
-function fresh(){return{appVersion:'11.1.3',catalog:[],spools:[],refills:[],orders:[],history:[],rollUsage:[],libraries:structuredClone(DEFAULTS)}}
+function fresh(){return{appVersion:'11.1.6',catalog:[],spools:[],refills:[],orders:[],history:[],rollUsage:[],libraries:structuredClone(DEFAULTS)}}
 function load(){
   try{
     const own=localStorage.getItem(KEY);
@@ -21,7 +21,7 @@ function load(){
     for(const sourceKey of SOURCE_KEYS){
       const source=localStorage.getItem(sourceKey);
       if(source){
-        const copied={...fresh(),...JSON.parse(source),appVersion:'11.1.3'};
+        const copied={...fresh(),...JSON.parse(source),appVersion:'11.1.6'};
         localStorage.setItem(KEY,JSON.stringify(copied));
         return copied;
       }
@@ -221,9 +221,24 @@ spoolForm.onsubmit=e=>{
   }
 }
 
-function openRefill(id=null){if(!state.catalog.length)return alert('Maak eerst een filament aan.');editRefillId=id;const r=state.refills.find(x=>x.id===id);refillTitle.textContent=r?'Refill wijzigen':'Nieuwe refill';rNumber.value=r?.number||nextNumber('R',state.refills);fillFilamentSelect(rFilament,r?.filamentId||state.catalog[0].id);refillDialog.showModal()}
+function openRefill(id=null){if(!state.catalog.length)return alert('Maak eerst een filament aan.');editRefillId=id;const r=state.refills.find(x=>x.id===id);refillTitle.textContent=r?'Refill wijzigen':'Nieuwe refill';rNumber.value=r?.number||nextNumber('R',state.refills);fillFilamentSelect(rFilament,r?.filamentId||state.catalog[0].id);const printOption=$('rPrintNewLabelOption');if(printOption){printOption.hidden=!!r;const checkbox=$('rPrintNewLabel');if(checkbox)checkbox.checked=!r;}refillDialog.showModal()}
 newRefillBtn.onclick=()=>openRefill();
-refillForm.onsubmit=e=>{e.preventDefault();const o={id:editRefillId||uid(),number:rNumber.value.trim().toUpperCase(),filamentId:rFilament.value};state.refills=editRefillId?state.refills.map(r=>r.id===editRefillId?o:r):[...state.refills,o];log(`Refill ${o.number} ${editRefillId?'gewijzigd':'aangemaakt'}`,o.filamentId);refillDialog.close();save()}
+refillForm.onsubmit=e=>{
+  e.preventDefault();
+  const o={id:editRefillId||uid(),number:rNumber.value.trim().toUpperCase(),filamentId:rFilament.value};
+  if(!o.number)return alert('Vul een refillnummer in.');
+  if(state.refills.some(r=>r.id!==o.id&&String(r.number||'').trim().toUpperCase()===o.number)){
+    return alert(`Refillnummer ${o.number} bestaat al. Kies een ander refillnummer.`);
+  }
+  const printNewRefillLabel=!editRefillId && !!$('rPrintNewLabel')?.checked;
+  state.refills=editRefillId?state.refills.map(r=>r.id===editRefillId?o:r):[...state.refills,o];
+  log(`Refill ${o.number} ${editRefillId?'gewijzigd':'aangemaakt'}`,o.filamentId);
+  refillDialog.close();
+  save();
+  if(printNewRefillLabel){
+    openLabelPrintWindow([printableLabel({...o,kind:'refill'})],'a4');
+  }
+}
 
 newOrderBtn.onclick=()=>{manualOrderPendingId=null;if(!state.catalog.length)return alert('Maak eerst een filament aan.');fillFilamentSelect(oFilament,state.catalog[0].id);oQuantity.value=1;oSupplier.value=filament(oFilament.value)?.supplier||'';orderDialog.showModal()}
 oFilament.onchange=()=>oSupplier.value=filament(oFilament.value)?.supplier||'';
@@ -825,7 +840,7 @@ const smartRefillList=document.getElementById('smartRefillList');
 const scanRefillAlternativeBtn=document.getElementById('scanRefillAlternativeBtn');
 let smartRefillSelected=false;
 
-// v11.1.3: alle actieve spoelen numeriek tonen bij manuele refillkoppeling.
+// v11.1.6: alle actieve spoelen numeriek tonen bij manuele refillkoppeling.
 // De onderliggende QR-invoer blijft ongewijzigd voor de scanmodus.
 function refreshManualSpoolOptions(){
   if(!quickFillSpoolSelect)return;
@@ -1281,7 +1296,7 @@ function setRefillLinkMode(mode){
 }
 fillManualModeBtn.onclick=()=>setRefillLinkMode('manual');
 fillScanModeBtn.onclick=()=>setRefillLinkMode('scan');
-// v11.1.3: slimme spoelscan blijft standaard; manueel biedt een gesorteerde spoelkeuze.
+// v11.1.6: slimme spoelscan blijft standaard; manueel biedt een gesorteerde spoelkeuze.
 setRefillLinkMode('scan');
 fillStartScanBtn.onclick=async()=>{
   quickFillSpool.value='';
@@ -1356,7 +1371,7 @@ createBackupBtn.onclick=()=>{
       backupFormat:'filament-manager',
       backupVersion:1,
       exportedAt:new Date().toISOString(),
-      appVersion:'11.1.3',
+      appVersion:'11.1.6',
       data:state
     };
     const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
@@ -1495,7 +1510,7 @@ restoreBackupInput.onchange=async event=>{
   const previousState=state;
   try{
     state=restored;
-    state.appVersion='11.1.3';
+    state.appVersion='11.1.6';
     save();
     add('Opslaan in browser: geslaagd');
     add('Firebase-synchronisatie: ingepland');
@@ -1601,10 +1616,10 @@ function labelHtml(i){
 
 const MAX_LABELS_PER_PRINT=9;
 function openLabelPrintWindow(items,format='a4'){
-  // Een A4 heeft 3 kolommen x 3 rijen; nooit meer dan één volledig vel per afdruktaak.
+  // Labelformaat 70 x 50 mm (breed x hoog), maximaal 9 labels per afdruk; geen pagina-overloop.
   if(!Array.isArray(items) || !items.length){alert('Er zijn geen labels om af te drukken.');return;}
   if(items.length>MAX_LABELS_PER_PRINT){
-    alert(`Je hebt ${items.length} labels geselecteerd. Per afdrukopdracht zijn maximaal ${MAX_LABELS_PER_PRINT} labels toegestaan (3 × 3 op één A4).\n\nSelecteer maximaal 9 labels en probeer opnieuw.`);
+    alert(`Je hebt ${items.length} labels geselecteerd. Per afdrukopdracht zijn maximaal ${MAX_LABELS_PER_PRINT} labels toegestaan (2 kolommen, maximaal 5 rijen op één A4).\n\nSelecteer maximaal 9 labels en probeer opnieuw.`);
     return;
   }
   const win=window.open('','_blank');
@@ -1623,89 +1638,81 @@ function openLabelPrintWindow(items,format='a4'){
     <title>Filamentstickers</title>
     <style>
       *{box-sizing:border-box}
-      @page{size:A4 portrait;margin:10mm}
+      @page{size:A4 portrait;margin:7mm}
       html,body{margin:0;padding:0;background:#fff}
       body{
         font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
         color:#000;
+        -webkit-print-color-adjust:exact;
+        print-color-adjust:exact;
       }
       .sheet{
         display:grid;
-        grid-template-columns:50mm 50mm 50mm;
-        grid-auto-rows:70mm;
+        grid-template-columns:70mm 70mm;
+        grid-auto-rows:50mm;
         gap:0;
-        width:150mm;
-        height:210mm;
-        max-height:210mm;
-        align-items:start;
+        width:140mm;
+        height:250mm;
+        align-content:start;
         justify-content:start;
       }
       .label{
         box-sizing:border-box;
-        width:50mm;
-        min-width:50mm;
-        max-width:50mm;
-        height:70mm;
-        min-height:70mm;
-        max-height:70mm;
-        padding:2.5mm;
-        border:1px solid #000;
-        border-radius:2mm;
+        display:grid;
+        grid-template-columns:31mm minmax(0,1fr);
+        grid-template-rows:repeat(7,min-content);
+        column-gap:1mm;
+        align-content:center;
+        width:70mm;
+        min-width:70mm;
+        max-width:70mm;
+        height:50mm;
+        min-height:50mm;
+        max-height:50mm;
+        padding:2mm;
+        border:1px dashed #555;
+        border-radius:0;
         background:#fff;
         color:#000;
         overflow:hidden;
         break-inside:avoid;
         page-break-inside:avoid;
-        text-align:center;
+        text-align:left;
       }
       .label img{
         display:block;
-        width:34mm;
-        height:34mm;
-        margin:0 auto 1.2mm;
+        grid-column:1;
+        grid-row:1 / -1;
+        align-self:center;
+        justify-self:center;
+        width:30mm;
+        height:30mm;
+        margin:0;
+      }
+      .label .number,.label .divider,.label .main,
+      .label .line,.label .small,.label .kind{
+        grid-column:2;
+        min-width:0;
+        overflow-wrap:anywhere;
       }
       .number{
-        font-size:24pt;
+        font-size:18pt;
         font-weight:900;
-        letter-spacing:.5mm;
-        line-height:1;
-      }
-      .refill-label .number{
-        color:#c00000;
-      }
-      .divider{
-        border-top:1px solid #000;
-        margin:.7mm 0;
-      }
-      .main{
-        font-size:12pt;
-        font-weight:900;
+        letter-spacing:0;
         line-height:1.05;
       }
-      .line{
-        font-size:10pt;
-        font-weight:800;
-        line-height:1.05;
-        margin-top:.2mm;
-      }
-      .small{
-        font-size:6.5pt;
-        line-height:1.05;
-        margin-top:.2mm;
-        min-height:2mm;
-      }
-      .kind{
-        font-size:6.5pt;
-        font-weight:900;
-        text-transform:uppercase;
-        margin-top:.2mm;
-      }
+      .refill-label .number{color:#c00000}
+      .divider{border-top:1px solid #000;margin:0.7mm 0}
+      .main{font-size:8pt;font-weight:900;line-height:1.12}
+      .line{font-size:8pt;font-weight:700;line-height:1.14;margin-top:.4mm}
+      .small{font-size:6.5pt;line-height:1.15;margin-top:.4mm;min-height:0}
+      .kind{font-size:6.5pt;font-weight:900;text-transform:uppercase;margin-top:.4mm}
       @media screen{
-        body{padding:10mm;background:#eee}
-        .sheet{background:#fff;min-height:277mm}
+        body{padding:7mm;background:#eee}
+        .sheet{background:#fff;min-height:250mm}
       }
       @media print{
-        html,body{width:190mm;height:277mm;overflow:hidden}
+        html,body{width:196mm;height:283mm;overflow:hidden}
         body{background:#fff}
         .sheet{margin:0;padding:0;break-after:avoid;page-break-after:avoid}
       }
