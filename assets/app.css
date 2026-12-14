@@ -1987,3 +1987,8 @@ label.file-button:has(#restoreBackupInput) #restoreBackupInput{
 /* v11.1.2: native spoelkeuze in de manuele refillmodus, bruikbaar op Mac en iPhone. */
 #quickFillSpoolSelect{width:100%;max-width:100%;min-width:0;background:#fff;color:#111827}
 #quickFillSpoolSelect:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+
+/* v11.1.3: optionele automatische labelafdruk bij nieuwe spoel */
+.spool-auto-label-option{display:flex;align-items:center;gap:10px;margin:12px 0 4px;line-height:1.35;font-weight:600;cursor:pointer}
+.spool-auto-label-option input{width:18px;height:18px;flex:none;margin:0}
+.spool-auto-label-option[hidden]{display:none!important}

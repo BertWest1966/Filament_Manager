@@ -1,4 +1,4 @@
-Filament Manager - versie 11.1.2
+Filament Manager - versie 11.1.3
 ================================
 
 Status
@@ -153,4 +153,6 @@ Versie 11.1: scan één spoel; toon alle refills met exact hetzelfde filament-ID
 
 Versie 11.1.1: wis-knop (×) in alle tien zoekvelden: algemeen, Dashboard, catalogus, voorraad, Spoelen, Refills, automatische bestellijst, bestellingen, bibliotheken en logboek. Eén klik/tik wist de zoektekst en herstelt direct de ongefilterde resultaten via dezelfde bestaande zoekfunctie. De onderliggende voorraad-, QR- en Firebase-data blijven ongewijzigd.
 
-Versie 11.1.2: bij Manueel een numeriek gesorteerde keuzelijst van actieve spoelnummers, met filament en resterend niveau. Na selectie verschijnt automatisch dezelfde lijst van exact overeenkomende refills als bij spoelscan. Na refillkeuze blijft de definitieve bevestiging gelden. Scanmodus, Firebase en gegevensopslag blijven behouden.
+Versie 11.1.3: bij Manueel een numeriek gesorteerde keuzelijst van actieve spoelnummers, met filament en resterend niveau. Na selectie verschijnt automatisch dezelfde lijst van exact overeenkomende refills als bij spoelscan. Na refillkeuze blijft de definitieve bevestiging gelden. Scanmodus, Firebase en gegevensopslag blijven behouden.
+
+Versie 11.1.3: bij het aanmaken van een nieuwe spoel is "Na aanmaken automatisch QR-label afdrukken" standaard ingeschakeld. Na succesvol opslaan opent onmiddellijk het bestaande QR-label in de afdrukweergave (één label). Bestaande spoelen wijzigen drukt niet automatisch af. De gebruiker kan het vinkje uitzetten. Voor elke printopdracht geldt maximaal 9 labels (3 x 3 op één A4), ook bij selectie van labels in de voorraad. Bij meer dan 9 geselecteerde labels wordt de volledige opdracht geweigerd met een melding, zodat niets half op een volgende pagina wordt afgedrukt. Data/Firebase ongewijzigd.

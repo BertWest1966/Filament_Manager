@@ -7,10 +7,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Filament">
-  <title>Filament Manager v11.1.2</title>
+  <title>Filament Manager v11.1.3</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
-  <link rel="stylesheet" href="assets/app.css?v=11.1.2">
+  <link rel="stylesheet" href="assets/app.css?v=11.1.3">
 </head>
 <body>
 <div class="app-shell">
@@ -18,7 +18,7 @@
   <aside class="desktop-sidebar">
     <div class="brand">
       <strong>Filament Manager</strong>
-      <span>Versie 11.1.2</span>
+      <span>Versie 11.1.3</span>
     </div>
     <nav>
       <button data-view="dashboard" class="active"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M9.5 20v-6h5v6"/></svg></span><span>Dashboard</span></button>
@@ -39,7 +39,7 @@
     <header class="mobile-header">
       <div>
         <strong>Filament Manager</strong>
-        <span>Versie 11.1.2</span>
+        <span>Versie 11.1.3</span>
       </div>
     </header>
 
@@ -109,7 +109,7 @@
         <div class="toolbar">
           <button class="primary" id="newSpoolBtn">Nieuwe spoel</button>
           <button id="newRefillBtn">Nieuwe refill</button>
-          <button id="printSelectedLabelsBtn">Print geselecteerde stickers</button>
+          <button id="printSelectedLabelsBtn">Print geselecteerde stickers (max. 9)</button>
           <div class="fm-search-field">
             <input id="stockSearch" data-clearable-search="true" placeholder="Zoek nummer, type of kleur">
             <button type="button" class="fm-clear-search" aria-label="Wis zoek nummer, type of kleur" title="Zoekveld leegmaken" hidden>×</button>
@@ -130,7 +130,7 @@
       <section id="spoelen" class="view">
         <div class="toolbar">
           <button class="primary" type="button" onclick="openSpool()">Nieuwe spoel</button>
-          <button type="button" id="printSelectedSpoolLabelsBtn">Print geselecteerde stickers</button>
+          <button type="button" id="printSelectedSpoolLabelsBtn">Print geselecteerde stickers (max. 9)</button>
           <div class="fm-search-field">
             <input id="spoolScreenSearch" data-clearable-search="true" placeholder="Zoek nummer, type of kleur">
             <button type="button" class="fm-clear-search" aria-label="Wis zoek nummer, type of kleur" title="Zoekveld leegmaken" hidden>×</button>
@@ -147,7 +147,7 @@
       <section id="refills" class="view">
         <div class="toolbar">
           <button class="primary" type="button" onclick="openRefill()">Nieuwe refill</button>
-          <button type="button" id="printSelectedRefillLabelsBtn">Print geselecteerde stickers</button>
+          <button type="button" id="printSelectedRefillLabelsBtn">Print geselecteerde stickers (max. 9)</button>
           <div class="fm-search-field">
             <input id="refillScreenSearch" data-clearable-search="true" placeholder="Zoek nummer, type of kleur">
             <button type="button" class="fm-clear-search" aria-label="Wis zoek nummer, type of kleur" title="Zoekveld leegmaken" hidden>×</button>
@@ -433,6 +433,7 @@
       </select></label>
       <label>Status<select id="sStatus"><option value="active">Actief</option><option value="inactive">Buiten gebruik</option></select></label>
     </div>
+    <label id="sPrintNewLabelOption" class="spool-auto-label-option"><input id="sPrintNewLabel" type="checkbox" checked> Na aanmaken automatisch QR-label afdrukken</label>
     <div class="dialog-actions">
       <button type="button" data-close="spoolDialog">Annuleren</button>
       <button class="primary" type="submit">Opslaan</button>
@@ -672,7 +673,7 @@ window.FMPrint = (() => {
   </form>
 </dialog>
 
-<script src="js/app.js?v=11.1.2"></script>
+<script src="js/app.js?v=11.1.3"></script>
 <script src="js/print-tools.js?v=7.5.5"></script>
 </body>
 </html>

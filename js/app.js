@@ -5,12 +5,12 @@ const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
 const DEFAULTS={categories:['PLA','PETG','TPU','ABS','ASA','Andere'],types:{PLA:['Basic','Matte'],PETG:['Basic'],TPU:['95A'],ABS:['Basic'],ASA:['Basic'],Andere:[]},colors:[],brands:['Bambu Lab'],suppliers:['Bambu Lab']};
 let state=load();
 if(!Array.isArray(state.rollUsage))state.rollUsage=[];
-state.appVersion='11.1.2';
+state.appVersion='11.1.3';
 let currentView='dashboard',previousView='dashboard',stockMode='spools',stockSortMode='filament',editFilamentId=null,editSpoolId=null,editRefillId=null,activeLibraryKind='colors',editingLibraryValue=null;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random()}
-function fresh(){return{appVersion:'11.1.2',catalog:[],spools:[],refills:[],orders:[],history:[],rollUsage:[],libraries:structuredClone(DEFAULTS)}}
+function fresh(){return{appVersion:'11.1.3',catalog:[],spools:[],refills:[],orders:[],history:[],rollUsage:[],libraries:structuredClone(DEFAULTS)}}
 function load(){
   try{
     const own=localStorage.getItem(KEY);
@@ -21,7 +21,7 @@ function load(){
     for(const sourceKey of SOURCE_KEYS){
       const source=localStorage.getItem(sourceKey);
       if(source){
-        const copied={...fresh(),...JSON.parse(source),appVersion:'11.1.2'};
+        const copied={...fresh(),...JSON.parse(source),appVersion:'11.1.3'};
         localStorage.setItem(KEY,JSON.stringify(copied));
         return copied;
       }
@@ -161,7 +161,7 @@ function openFilament(id=null){editFilamentId=id;const f=filament(id);filamentTi
 newFilamentBtn.onclick=()=>openFilament();
 filamentForm.onsubmit=e=>{e.preventDefault();const o={id:editFilamentId||uid(),category:fCategory.value.trim(),type:fType.value.trim(),color:fColor.value.trim(),brand:fBrand.value.trim(),supplier:fSupplier.value.trim(),min:Number(fMinimum.value),target:Number(fTarget.value),supplierRef:fSupplierRef.value.trim()};if(!o.category||!o.type||!o.color||!o.brand)return alert('Vul categorie, type, kleur en merk in.');pushUnique(state.libraries.categories,o.category);pushUnique(state.libraries.colors,o.color);pushUnique(state.libraries.brands,o.brand);pushUnique(state.libraries.suppliers,o.supplier);if(!state.libraries.types[o.category])state.libraries.types[o.category]=[];pushUnique(state.libraries.types[o.category],o.type);state.catalog=editFilamentId?state.catalog.map(f=>f.id===editFilamentId?o:f):[...state.catalog,o];log(`${label(o)} ${editFilamentId?'gewijzigd':'aangemaakt'}`,o.id);filamentDialog.close();save()}
 
-function openSpool(id=null){if(!state.catalog.length)return alert('Maak eerst een filament aan.');editSpoolId=id;const s=state.spools.find(x=>x.id===id);spoolTitle.textContent=s?'Spoel wijzigen':'Nieuwe spoel';sNumber.value=s?.number||nextNumber('S',state.spools);fillFilamentSelect(sFilament,s?.filamentId||state.catalog[0].id);sLevel.value=String(s?.level??100);sStatus.value=s?.status||'active';sFilament.dataset.originalFilamentId=s?.filamentId||'';spoolDialog.showModal()}
+function openSpool(id=null){if(!state.catalog.length)return alert('Maak eerst een filament aan.');editSpoolId=id;const s=state.spools.find(x=>x.id===id);spoolTitle.textContent=s?'Spoel wijzigen':'Nieuwe spoel';sNumber.value=s?.number||nextNumber('S',state.spools);fillFilamentSelect(sFilament,s?.filamentId||state.catalog[0].id);sLevel.value=String(s?.level??100);sStatus.value=s?.status||'active';sFilament.dataset.originalFilamentId=s?.filamentId||'';const printOption=$('sPrintNewLabelOption');if(printOption){printOption.hidden=!!s;const checkbox=$('sPrintNewLabel');if(checkbox)checkbox.checked=!s;}spoolDialog.showModal()}
 newSpoolBtn.onclick=()=>openSpool();
 // Een bestaand filament mag op meerdere spoelen voorkomen.
 // Vraag alleen bij het daadwerkelijk opslaan om bevestiging.
@@ -212,8 +212,13 @@ spoolForm.onsubmit=e=>{
     log(`Spoel ${o.number}: filament gewijzigd van ${label(filament(previous.filamentId))||'onbekend'} naar ${label(filament(o.filamentId))||'onbekend'}`,o.filamentId);
   }
   log(`Spoel ${o.number} op ${o.level}%`,o.filamentId);
+  // Nieuwe spoel: QR-label meteen klaarzetten, zonder een label voor wijzigingen af te drukken.
+  const printNewSpoolLabel=isNew && !!$('sPrintNewLabel')?.checked;
   spoolDialog.close();
   save();
+  if(printNewSpoolLabel){
+    openLabelPrintWindow([printableLabel({...o,kind:'spoel'})],'a4');
+  }
 }
 
 function openRefill(id=null){if(!state.catalog.length)return alert('Maak eerst een filament aan.');editRefillId=id;const r=state.refills.find(x=>x.id===id);refillTitle.textContent=r?'Refill wijzigen':'Nieuwe refill';rNumber.value=r?.number||nextNumber('R',state.refills);fillFilamentSelect(rFilament,r?.filamentId||state.catalog[0].id);refillDialog.showModal()}
@@ -820,7 +825,7 @@ const smartRefillList=document.getElementById('smartRefillList');
 const scanRefillAlternativeBtn=document.getElementById('scanRefillAlternativeBtn');
 let smartRefillSelected=false;
 
-// v11.1.2: alle actieve spoelen numeriek tonen bij manuele refillkoppeling.
+// v11.1.3: alle actieve spoelen numeriek tonen bij manuele refillkoppeling.
 // De onderliggende QR-invoer blijft ongewijzigd voor de scanmodus.
 function refreshManualSpoolOptions(){
   if(!quickFillSpoolSelect)return;
@@ -1276,7 +1281,7 @@ function setRefillLinkMode(mode){
 }
 fillManualModeBtn.onclick=()=>setRefillLinkMode('manual');
 fillScanModeBtn.onclick=()=>setRefillLinkMode('scan');
-// v11.1.2: slimme spoelscan blijft standaard; manueel biedt een gesorteerde spoelkeuze.
+// v11.1.3: slimme spoelscan blijft standaard; manueel biedt een gesorteerde spoelkeuze.
 setRefillLinkMode('scan');
 fillStartScanBtn.onclick=async()=>{
   quickFillSpool.value='';
@@ -1351,7 +1356,7 @@ createBackupBtn.onclick=()=>{
       backupFormat:'filament-manager',
       backupVersion:1,
       exportedAt:new Date().toISOString(),
-      appVersion:'11.1.2',
+      appVersion:'11.1.3',
       data:state
     };
     const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
@@ -1490,7 +1495,7 @@ restoreBackupInput.onchange=async event=>{
   const previousState=state;
   try{
     state=restored;
-    state.appVersion='11.1.2';
+    state.appVersion='11.1.3';
     save();
     add('Opslaan in browser: geslaagd');
     add('Firebase-synchronisatie: ingepland');
@@ -1594,7 +1599,14 @@ function labelHtml(i){
   </div>`;
 }
 
+const MAX_LABELS_PER_PRINT=9;
 function openLabelPrintWindow(items,format='a4'){
+  // Een A4 heeft 3 kolommen x 3 rijen; nooit meer dan één volledig vel per afdruktaak.
+  if(!Array.isArray(items) || !items.length){alert('Er zijn geen labels om af te drukken.');return;}
+  if(items.length>MAX_LABELS_PER_PRINT){
+    alert(`Je hebt ${items.length} labels geselecteerd. Per afdrukopdracht zijn maximaal ${MAX_LABELS_PER_PRINT} labels toegestaan (3 × 3 op één A4).\n\nSelecteer maximaal 9 labels en probeer opnieuw.`);
+    return;
+  }
   const win=window.open('','_blank');
   if(!win){
     alert('Sta pop-ups toe om stickers af te drukken.');
@@ -1623,6 +1635,8 @@ function openLabelPrintWindow(items,format='a4'){
         grid-auto-rows:70mm;
         gap:0;
         width:150mm;
+        height:210mm;
+        max-height:210mm;
         align-items:start;
         justify-content:start;
       }
@@ -1691,8 +1705,9 @@ function openLabelPrintWindow(items,format='a4'){
         .sheet{background:#fff;min-height:277mm}
       }
       @media print{
+        html,body{width:190mm;height:277mm;overflow:hidden}
         body{background:#fff}
-        .sheet{margin:0;padding:0}
+        .sheet{margin:0;padding:0;break-after:avoid;page-break-after:avoid}
       }
     </style>
   </head>
