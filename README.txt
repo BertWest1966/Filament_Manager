@@ -1,4 +1,4 @@
-Filament Manager - versie 11.1.7
+Filament Manager - versie 11.1.8
 ================================
 
 Status
@@ -163,4 +163,6 @@ Versie 11.1.5: labelafmetingen hersteld naar 90 x 55 mm. Op één A4 worden maxi
 
 Versie 11.1.6: labelafmetingen ingesteld op 70 mm breed x 50 mm hoog voor spoelen en refills. Maximaal 9 labels per printopdracht. Automatische labelafdruk bij nieuwe spoelen/refills behouden. Bij printen A4, schaal 100%, kop-/voetteksten uit; controleer werkelijke maat met een proefafdruk.
 
-Versie 11.1.7: afdruklabels in staande orientatie 50 mm breed en 70 mm hoog (3 kolommen x 3 rijen, max 9 per A4). Vaste pagina- en sheet-hoogtes verwijderd om lege tweede pagina op iPhone/Safari te voorkomen. Automatisch afdrukken voor nieuwe spoelen/refills ongewijzigd.
+Versie 11.1.8: afdruklabels in staande orientatie 50 mm breed en 70 mm hoog (3 kolommen x 3 rijen, max 9 per A4). Vaste pagina- en sheet-hoogtes verwijderd om lege tweede pagina op iPhone/Safari te voorkomen. Automatisch afdrukken voor nieuwe spoelen/refills ongewijzigd.
+
+Versie 11.1.8: zoekvelden ondersteunen meerdere zoekwoorden die overal in categorie, type, kleur en waar van toepassing spoel-/refillnummer mogen staan. Voorbeelden: PLA Grey, Grey PLA, PLA Basic Grey. Ook het tussenwoord en wordt genegeerd. De bestaande gegevens, Firebase en printopmaak blijven gelijk.

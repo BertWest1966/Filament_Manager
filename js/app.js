@@ -5,12 +5,12 @@ const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
 const DEFAULTS={categories:['PLA','PETG','TPU','ABS','ASA','Andere'],types:{PLA:['Basic','Matte'],PETG:['Basic'],TPU:['95A'],ABS:['Basic'],ASA:['Basic'],Andere:[]},colors:[],brands:['Bambu Lab'],suppliers:['Bambu Lab']};
 let state=load();
 if(!Array.isArray(state.rollUsage))state.rollUsage=[];
-state.appVersion='11.1.7';
+state.appVersion='11.1.8';
 let currentView='dashboard',previousView='dashboard',stockMode='spools',stockSortMode='filament',editFilamentId=null,editSpoolId=null,editRefillId=null,activeLibraryKind='colors',editingLibraryValue=null;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random()}
-function fresh(){return{appVersion:'11.1.7',catalog:[],spools:[],refills:[],orders:[],history:[],rollUsage:[],libraries:structuredClone(DEFAULTS)}}
+function fresh(){return{appVersion:'11.1.8',catalog:[],spools:[],refills:[],orders:[],history:[],rollUsage:[],libraries:structuredClone(DEFAULTS)}}
 function load(){
   try{
     const own=localStorage.getItem(KEY);
@@ -21,7 +21,7 @@ function load(){
     for(const sourceKey of SOURCE_KEYS){
       const source=localStorage.getItem(sourceKey);
       if(source){
-        const copied={...fresh(),...JSON.parse(source),appVersion:'11.1.7'};
+        const copied={...fresh(),...JSON.parse(source),appVersion:'11.1.8'};
         localStorage.setItem(KEY,JSON.stringify(copied));
         return copied;
       }
@@ -37,6 +37,14 @@ function save(){persistLocalState();markSyncDirty();renderAll();if(globalSearch.
 function pushUnique(arr,v){v=String(v||'').trim();if(v&&!arr.some(x=>x.toLowerCase()===v.toLowerCase()))arr.push(v)}
 function filament(id){return state.catalog.find(f=>f.id===id)}
 function label(f){return f?`${f.category} · ${f.type} · ${f.color}`:''}
+// v11.1.8: meerdere zoekwoorden combineren, ongeacht volgorde of tussentekst.
+// 'PLA Grey', 'Grey PLA' en 'PLA en Grey' zoeken in dezelfde filamenteigenschappen.
+function matchesSearch(text,query){
+  const terms=String(query||'').trim().toLocaleLowerCase('nl')
+    .split(/[\s,;+&]+/).filter(term=>term && term!=='en' && term!=='and');
+  const hay=String(text??'').toLocaleLowerCase('nl');
+  return terms.every(term=>hay.includes(term));
+}
 
 function filamentColorCss(name){
   const n=String(name||'').toLowerCase().trim();
@@ -321,7 +329,7 @@ function renderDashboard(){
   state.catalog.slice()
     .sort((a,b)=>a.category.localeCompare(b.category,'nl')||a.type.localeCompare(b.type,'nl')||a.color.localeCompare(b.color,'nl'))
     .forEach(f=>{
-      if(q&&!`${f.category} ${f.type} ${f.color}`.toLowerCase().includes(q))return;
+      if(q&&!matchesSearch(`${f.category} ${f.type} ${f.color}`,q))return;
       grouped[f.category]??={};
       grouped[f.category][f.type]??=[];
       const active=state.spools
@@ -365,7 +373,7 @@ function renderDashboard(){
 dashboardSearch.oninput=renderDashboard;
 function quickLevel(id){const s=state.spools.find(x=>x.id===id);const v=prompt(`Hoeveelheid op ${s.number}: 0, 25, 50, 75 of 100`,s.level);if(v===null)return;const n=Number(v);if(![0,25,50,75,100].includes(n))return alert('Kies 0, 25, 50, 75 of 100.');s.level=n;if(n===100)recordRollUsage(s,'Snelle aanpassing naar 100%');log(`Spoel ${s.number} aangepast naar ${n}%`,s.filamentId);save()}
 
-function renderCatalog(){const q=catalogSearch.value.toLowerCase();const items=state.catalog.filter(f=>!q||label(f).toLowerCase().includes(q)).sort((a,b)=>a.category.localeCompare(b.category,'nl')||a.type.localeCompare(b.type,'nl')||a.color.localeCompare(b.color,'nl'));catalogList.innerHTML=items.map(f=>`<div class="item-row category-data-row" data-category="${esc(f.category)}"><div><strong>${filamentLabelHtml(f)}</strong><div class="item-meta">${esc(f.brand)} · min ${f.min} · gewenst ${f.target}</div></div><div class="item-actions"><button onclick="openDetail('${f.id}')">Open</button><button onclick="openFilament('${f.id}')">Wijzig</button><button class="danger-button" onclick="deleteFilament('${f.id}')">Verwijderen</button></div></div>`).join('')||'<div class="note">Geen filamenten.</div>'}
+function renderCatalog(){const q=catalogSearch.value.toLowerCase();const items=state.catalog.filter(f=>!q||matchesSearch(label(f),q)).sort((a,b)=>a.category.localeCompare(b.category,'nl')||a.type.localeCompare(b.type,'nl')||a.color.localeCompare(b.color,'nl'));catalogList.innerHTML=items.map(f=>`<div class="item-row category-data-row" data-category="${esc(f.category)}"><div><strong>${filamentLabelHtml(f)}</strong><div class="item-meta">${esc(f.brand)} · min ${f.min} · gewenst ${f.target}</div></div><div class="item-actions"><button onclick="openDetail('${f.id}')">Open</button><button onclick="openFilament('${f.id}')">Wijzig</button><button class="danger-button" onclick="deleteFilament('${f.id}')">Verwijderen</button></div></div>`).join('')||'<div class="note">Geen filamenten.</div>'}
 catalogSearch.oninput=renderCatalog;
 function sortStock(items){if(stockSortMode==='number-asc')return items.sort((a,b)=>a.number.localeCompare(b.number,'nl',{numeric:true}));if(stockSortMode==='number-desc')return items.sort((a,b)=>b.number.localeCompare(a.number,'nl',{numeric:true}));return items.sort((a,b)=>{const fa=filament(a.filamentId),fb=filament(b.filamentId);return fa.category.localeCompare(fb.category,'nl')||fa.type.localeCompare(fb.type,'nl')||fa.color.localeCompare(fb.color,'nl')})}
 
@@ -391,7 +399,7 @@ function renderStock(){
   const q=stockSearch.value.toLowerCase();
   const items=sortStock((stockMode==='spools'?state.spools:state.refills).filter(x=>{
     const f=filament(x.filamentId);
-    return !q||`${x.number} ${label(f)}`.toLowerCase().includes(q);
+    return !q||matchesSearch(`${x.number} ${label(f)}`,q);
   }));
   stockList.innerHTML=items.map(x=>{
     const f=filament(x.filamentId);
@@ -463,7 +471,7 @@ function groupStockForSeparateScreen(items,query,sortMode='filament'){
     const f=filament(x.filamentId);
     if(!f)return false;
     const hay=`${x.number||''} ${f.category||''} ${f.type||''} ${f.color||''}`.toLowerCase();
-    return !q||hay.includes(q);
+    return !q||matchesSearch(hay,q);
   });
 
   filtered.sort((a,b)=>{
@@ -680,11 +688,11 @@ function renderOrderList(){
 
   const automatic=state.catalog
     .map(f=>({kind:'auto',f,needed:toOrder(f)}))
-    .filter(x=>x.needed>0&&(!q||label(x.f).toLowerCase().includes(q)));
+    .filter(x=>x.needed>0&&(!q||matchesSearch(label(x.f),q)));
 
   const manual=state.manualOrderList
     .map(entry=>({kind:'manual',entry,f:filament(entry.filamentId),needed:Number(entry.quantity||0)}))
-    .filter(x=>x.f&&x.needed>0&&(!q||label(x.f).toLowerCase().includes(q)));
+    .filter(x=>x.f&&x.needed>0&&(!q||matchesSearch(label(x.f),q)));
 
   const items=[...automatic,...manual].sort((a,b)=>
     a.f.category.localeCompare(b.f.category,'nl')||
@@ -723,7 +731,7 @@ function renderOrders(){
   const openOrders=state.orders.filter(o=>{
     const fullyDelivered=o.received>=o.quantity || o.status==='Geleverd';
     if(fullyDelivered)return false;
-    return !q || o.supplier.toLowerCase().includes(q);
+    return !q || matchesSearch(`${o.supplier} ${label(filament(o.filamentId))}`,q);
   });
 
   ordersList.innerHTML=openOrders.map(o=>`<div class="item-row"><div><strong>${filamentLabelHtml(filament(o.filamentId))}</strong><div class="item-meta">${esc(o.supplier)} · ${o.received}/${o.quantity} ontvangen</div></div><div class="item-actions">${o.received<o.quantity?`<button onclick="receiveOrder('${o.id}')">Ontvangen</button>`:''}</div></div>`).join('')||'<div class="note">Geen openstaande bestellingen.</div>';
@@ -1354,7 +1362,7 @@ quickFillBtn.onclick=()=>{
 
 function libraryValues(kind){if(kind==='types'){const a=[];Object.values(state.libraries.types).forEach(v=>v.forEach(x=>pushUnique(a,x)));return a}return state.libraries[kind]||[]}
 function usage(kind,v){return state.catalog.filter(f=>kind==='colors'?f.color===v:kind==='types'?f.type===v:kind==='brands'?f.brand===v:kind==='suppliers'?f.supplier===v:f.category===v).length}
-function renderLibraries(){document.querySelectorAll('[data-library-kind]').forEach(b=>b.classList.toggle('active',b.dataset.libraryKind===activeLibraryKind));const q=librarySearch.value.toLowerCase(),vals=libraryValues(activeLibraryKind).filter(v=>!q||v.toLowerCase().includes(q)).sort((a,b)=>a.localeCompare(b,'nl'));libraryManagerList.innerHTML=vals.map(v=>`<div class="library-row ${activeLibraryKind==='categories'?'category-data-row':''}" ${activeLibraryKind==='categories'?`data-category="${esc(v)}"`:''}><div><strong>${esc(v)}</strong><div class="item-meta">${usage(activeLibraryKind,v)} filament(en)</div></div><div class="item-actions"><button onclick="editLibrary('${encodeURIComponent(v)}')">Wijzig</button><button onclick="deleteLibrary('${encodeURIComponent(v)}')">Verwijder</button></div></div>`).join('')||'<div class="note">Geen waarden.</div>'}
+function renderLibraries(){document.querySelectorAll('[data-library-kind]').forEach(b=>b.classList.toggle('active',b.dataset.libraryKind===activeLibraryKind));const q=librarySearch.value.toLowerCase(),vals=libraryValues(activeLibraryKind).filter(v=>!q||matchesSearch(v,q)).sort((a,b)=>a.localeCompare(b,'nl'));libraryManagerList.innerHTML=vals.map(v=>`<div class="library-row ${activeLibraryKind==='categories'?'category-data-row':''}" ${activeLibraryKind==='categories'?`data-category="${esc(v)}"`:''}><div><strong>${esc(v)}</strong><div class="item-meta">${usage(activeLibraryKind,v)} filament(en)</div></div><div class="item-actions"><button onclick="editLibrary('${encodeURIComponent(v)}')">Wijzig</button><button onclick="deleteLibrary('${encodeURIComponent(v)}')">Verwijder</button></div></div>`).join('')||'<div class="note">Geen waarden.</div>'}
 document.querySelectorAll('[data-library-kind]').forEach(b=>b.onclick=()=>{activeLibraryKind=b.dataset.libraryKind;renderLibraries()});librarySearch.oninput=renderLibraries;
 addLibraryValueBtn.onclick=()=>{editingLibraryValue=null;libraryTitle.textContent='Nieuwe waarde';libraryValueInput.value='';libraryDialog.showModal()}
 function editLibrary(v){editingLibraryValue=decodeURIComponent(v);libraryTitle.textContent='Waarde wijzigen';libraryValueInput.value=editingLibraryValue;libraryDialog.showModal()}
@@ -1362,7 +1370,7 @@ function replaceEverywhere(kind,oldV,newV){state.catalog.forEach(f=>{if(kind==='
 libraryForm.onsubmit=e=>{e.preventDefault();const v=libraryValueInput.value.trim();if(!v)return;if(editingLibraryValue){replaceEverywhere(activeLibraryKind,editingLibraryValue,v);const arr=libraryValues(activeLibraryKind);if(activeLibraryKind==='types'){Object.keys(state.libraries.types).forEach(c=>state.libraries.types[c]=state.libraries.types[c].map(x=>x===editingLibraryValue?v:x))}else state.libraries[activeLibraryKind]=arr.map(x=>x===editingLibraryValue?v:x)}else{if(activeLibraryKind==='types'){state.libraries.types.Andere??=[];pushUnique(state.libraries.types.Andere,v)}else pushUnique(state.libraries[activeLibraryKind],v)}libraryDialog.close();save()}
 function deleteLibrary(v){v=decodeURIComponent(v);if(usage(activeLibraryKind,v)>0)return alert('Deze waarde wordt nog gebruikt. Hernoem ze eerst.');if(activeLibraryKind==='types')Object.keys(state.libraries.types).forEach(c=>state.libraries.types[c]=state.libraries.types[c].filter(x=>x!==v));else state.libraries[activeLibraryKind]=state.libraries[activeLibraryKind].filter(x=>x!==v);save()}
 
-function renderLog(){const q=logSearch.value.toLowerCase();logList.innerHTML=state.history.slice().reverse().filter(h=>!q||h.message.toLowerCase().includes(q)).map(h=>`<div class="item-row"><div><strong>${new Date(h.date).toLocaleString('nl-BE')}</strong><div class="item-meta">${esc(h.message)}</div></div></div>`).join('')||'<div class="note">Geen logboekregels.</div>'}
+function renderLog(){const q=logSearch.value.toLowerCase();logList.innerHTML=state.history.slice().reverse().filter(h=>!q||matchesSearch(h.message,q)).map(h=>`<div class="item-row"><div><strong>${new Date(h.date).toLocaleString('nl-BE')}</strong><div class="item-meta">${esc(h.message)}</div></div></div>`).join('')||'<div class="note">Geen logboekregels.</div>'}
 logSearch.oninput=renderLog;
 
 createBackupBtn.onclick=()=>{
@@ -1371,7 +1379,7 @@ createBackupBtn.onclick=()=>{
       backupFormat:'filament-manager',
       backupVersion:1,
       exportedAt:new Date().toISOString(),
-      appVersion:'11.1.7',
+      appVersion:'11.1.8',
       data:state
     };
     const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
@@ -1510,7 +1518,7 @@ restoreBackupInput.onchange=async event=>{
   const previousState=state;
   try{
     state=restored;
-    state.appVersion='11.1.7';
+    state.appVersion='11.1.8';
     save();
     add('Opslaan in browser: geslaagd');
     add('Firebase-synchronisatie: ingepland');
@@ -1536,9 +1544,7 @@ function renderGlobalSearch(){
   const matches=state.catalog.filter(f=>{
     const relatedSpools=state.spools.filter(s=>s.filamentId===f.id);
     const relatedRefills=state.refills.filter(r=>r.filamentId===f.id);
-    return label(f).toLocaleLowerCase('nl').includes(q)||
-      relatedSpools.some(s=>String(s.number).toLocaleLowerCase('nl').includes(q))||
-      relatedRefills.some(r=>String(r.number).toLocaleLowerCase('nl').includes(q));
+    return matchesSearch(`${label(f)} ${relatedSpools.map(s=>s.number).join(' ')} ${relatedRefills.map(r=>r.number).join(' ')}`,q);
   }).sort((a,b)=>a.category.localeCompare(b.category,'nl')||a.type.localeCompare(b.type,'nl')||a.color.localeCompare(b.color,'nl'));
   globalResults.innerHTML=matches.map(f=>{
     const spools=state.spools.filter(s=>s.filamentId===f.id&&s.status==='active').sort((a,b)=>a.number.localeCompare(b.number,'nl',{numeric:true}));
