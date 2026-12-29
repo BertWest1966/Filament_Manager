@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.0.0';
+const APP_VERSION='12.0.1';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -9,7 +9,7 @@ const DEFAULTS={categories:['PLA','PETG','TPU','ABS','ASA','Andere'],types:{PLA:
 let state=load();
 if(!Array.isArray(state.rollUsage))state.rollUsage=[];
 state.appVersion=APP_VERSION;
-let currentView='dashboard',previousView='dashboard',detailId=null,editFilamentId=null,editSpoolId=null,editRefillId=null,activeLibraryKind='colors',editingLibraryValue=null;
+let currentView='dashboard',previousView='dashboard',detailId=null,editFilamentId=null,editSpoolId=null,editRefillId=null,activeLibraryKind='categories',editingLibraryValue=null;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -205,8 +205,8 @@ const ACTIONS={
   'receive':id=>openReceive(id),
   'cancel-order':id=>cancelOrder(id),
   'delete-usage':id=>deleteRollUsage(id),
-  'edit-library':(id,el)=>editLibrary(el.dataset.value),
-  'delete-library':(id,el)=>deleteLibrary(el.dataset.value)
+  'edit-library':(id,el)=>editLibrary(el.dataset.value,el.dataset.categoryName||undefined),
+  'delete-library':(id,el)=>deleteLibrary(el.dataset.value,el.dataset.categoryName||undefined)
 };
 document.addEventListener('click',e=>{
   const viewBtn=e.target.closest('[data-view]');if(viewBtn)return setView(viewBtn.dataset.view);
@@ -887,24 +887,61 @@ quickFillBtn.onclick=()=>{
 }
 
 /* ---------- bibliotheek ---------- */
-function libraryValues(kind){if(kind==='types'){const a=[];Object.values(state.libraries.types).forEach(v=>v.forEach(x=>pushUnique(a,x)));return a}return state.libraries[kind]||[]}
-function usage(kind,v){return state.catalog.filter(f=>kind==='colors'?f.color===v:kind==='types'?f.type===v:kind==='brands'?f.brand===v:kind==='suppliers'?f.supplier===v:f.category===v).length}
+const LIBRARY_FIELD={categories:'category',types:'type',colors:'color',brands:'brand',suppliers:'supplier'};
+let editingLibraryCategory=null;
+// Types horen bij een materiaal: cat geeft aan bij welk materiaal.
+function libraryUsage(kind,v,cat){return state.catalog.filter(f=>f[LIBRARY_FIELD[kind]]===v&&(kind!=='types'||f.category===cat)).length}
+function libraryRow(kind,v,cat=''){
+  const n=libraryUsage(kind,v,cat),data=`data-value="${esc(v)}" data-category-name="${esc(cat)}"`;
+  return `<div class="row"><div class="row-main"><strong>${kind==='colors'?colorDotHtml(v):''}${esc(v)}</strong><small>${n?`Gebruikt bij ${plural(n,'filament','filamenten')}`:'Niet in gebruik'}</small></div><div class="row-actions">${n?'':`<button type="button" data-action="delete-library" ${data}>Verwijderen</button>`}<button type="button" data-action="edit-library" ${data}>Naam wijzigen</button></div></div>`;
+}
 function renderLibraries(){
-  document.querySelectorAll('[data-library-kind]').forEach(b=>b.classList.toggle('active',b.dataset.libraryKind===activeLibraryKind));
-  const vals=libraryValues(activeLibraryKind).filter(v=>matchesSearch(v,librarySearch.value)).sort((a,b)=>a.localeCompare(b,'nl'));
-  $('libraryManagerList').innerHTML=vals.map(v=>{const n=usage(activeLibraryKind,v);return `<div class="row"><div class="row-main"><strong>${activeLibraryKind==='colors'?colorDotHtml(v):''}${esc(v)}</strong><small>${n?`Gebruikt bij ${plural(n,'filament','filamenten')}`:'Niet in gebruik'}</small></div><div class="row-actions">${n?'':`<button type="button" data-action="delete-library" data-value="${esc(v)}">Verwijderen</button>`}<button type="button" data-action="edit-library" data-value="${esc(v)}">Naam wijzigen</button></div></div>`}).join('')||empty('Niets gevonden.');
+  const kind=activeLibraryKind,q=librarySearch.value,byName=(a,b)=>a.localeCompare(b,'nl');
+  document.querySelectorAll('[data-library-kind]').forEach(b=>{const on=b.dataset.libraryKind===kind;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)});
+  let html;
+  if(kind==='types'){
+    const types=state.libraries.types;
+    html=Object.keys(types).sort(byName).map(c=>{
+      const vals=[...types[c]].filter(v=>matchesSearch(`${c} ${v}`,q)).sort(byName);
+      return vals.length?`<section class="library-group" style="--cat:${categoryColor(c)}"><h2>${esc(c)}</h2>${vals.map(v=>libraryRow(kind,v,c)).join('')}</section>`:'';
+    }).join('');
+  }else html=(state.libraries[kind]||[]).filter(v=>matchesSearch(v,q)).sort(byName).map(v=>libraryRow(kind,v)).join('');
+  $('libraryManagerList').innerHTML=html||empty('Niets gevonden.');
 }
 document.querySelectorAll('[data-library-kind]').forEach(b=>b.onclick=()=>{activeLibraryKind=b.dataset.libraryKind;renderLibraries()});
 librarySearch.oninput=renderLibraries;
-addLibraryValueBtn.onclick=()=>{editingLibraryValue=null;libraryTitle.textContent='Toevoegen';libraryValueInput.value='';libraryDialog.showModal()};
-function editLibrary(v){editingLibraryValue=v;libraryTitle.textContent='Naam wijzigen';libraryValueInput.value=v;libraryDialog.showModal()}
-function replaceEverywhere(kind,oldV,newV){state.catalog.forEach(f=>{if(kind==='colors'&&f.color===oldV)f.color=newV;if(kind==='types'&&f.type===oldV)f.type=newV;if(kind==='brands'&&f.brand===oldV)f.brand=newV;if(kind==='suppliers'&&f.supplier===oldV)f.supplier=newV;if(kind==='categories'&&f.category===oldV)f.category=newV})}
-libraryForm.onsubmit=e=>{e.preventDefault();const v=libraryValueInput.value.trim();if(!v)return;if(editingLibraryValue){replaceEverywhere(activeLibraryKind,editingLibraryValue,v);const arr=libraryValues(activeLibraryKind);if(activeLibraryKind==='types'){Object.keys(state.libraries.types).forEach(c=>state.libraries.types[c]=state.libraries.types[c].map(x=>x===editingLibraryValue?v:x))}else state.libraries[activeLibraryKind]=arr.map(x=>x===editingLibraryValue?v:x)}else{if(activeLibraryKind==='types'){state.libraries.types.Andere??=[];pushUnique(state.libraries.types.Andere,v)}else pushUnique(state.libraries[activeLibraryKind],v)}if(editingLibraryValue&&activeLibraryKind==='categories'&&editingLibraryValue!==v){const t=state.libraries.types;t[v]=[...new Set([...(t[v]||[]),...(t[editingLibraryValue]||[])])];delete t[editingLibraryValue]}if(activeLibraryKind==='types')Object.keys(state.libraries.types).forEach(c=>state.libraries.types[c]=[...new Set(state.libraries.types[c])]);else state.libraries[activeLibraryKind]=[...new Set(state.libraries[activeLibraryKind])];libraryDialog.close();save()}
-function deleteLibrary(v){
-  if(usage(activeLibraryKind,v)>0)return;
-  withUndo(`${v} verwijderd.`,()=>{
-    if(activeLibraryKind==='types')Object.keys(state.libraries.types).forEach(c=>state.libraries.types[c]=state.libraries.types[c].filter(x=>x!==v));
-    else state.libraries[activeLibraryKind]=state.libraries[activeLibraryKind].filter(x=>x!==v);
+function openLibraryDialog(title,value,cat){
+  libraryTitle.textContent=title;libraryValueInput.value=value;
+  const choose=activeLibraryKind==='types'&&cat===undefined;
+  libraryCategoryField.hidden=!choose;
+  if(choose)libraryCategory.innerHTML=[...state.libraries.categories].sort((a,b)=>a.localeCompare(b,'nl')).map(c=>`<option>${esc(c)}</option>`).join('');
+  libraryDialog.showModal();libraryValueInput.focus();
+}
+addLibraryValueBtn.onclick=()=>{editingLibraryValue=editingLibraryCategory=null;openLibraryDialog({categories:'Materiaal toevoegen',types:'Type toevoegen',colors:'Kleur toevoegen',brands:'Merk toevoegen',suppliers:'Leverancier toevoegen'}[activeLibraryKind],'')};
+function editLibrary(v,cat){editingLibraryValue=v;editingLibraryCategory=cat;openLibraryDialog(cat?`Naam wijzigen bij ${cat}`:'Naam wijzigen',v,cat)}
+libraryForm.onsubmit=e=>{
+  e.preventDefault();
+  const v=libraryValueInput.value.trim(),old=editingLibraryValue,kind=activeLibraryKind,lib=state.libraries;
+  if(!v)return;
+  const cat=kind==='types'?(old?editingLibraryCategory:libraryCategory.value):null;
+  const list=kind==='types'?(lib.types[cat]??=[]):lib[kind];
+  if(old){
+    const field=LIBRARY_FIELD[kind];
+    state.catalog.forEach(f=>{if(f[field]===old&&(kind!=='types'||f.category===cat))f[field]=v});
+    const next=[...new Set(list.map(x=>x===old?v:x))];
+    if(kind==='types')lib.types[cat]=next;else lib[kind]=next;
+    if(kind==='categories'&&old!==v){lib.types[v]=[...new Set([...(lib.types[v]||[]),...(lib.types[old]||[])])];delete lib.types[old]}
+  }else pushUnique(list,v);
+  libraryDialog.close();save();
+};
+function deleteLibrary(v,cat){
+  const kind=activeLibraryKind;
+  if(libraryUsage(kind,v,cat)>0)return;
+  withUndo(`${cat?`${cat} ${v}`:v} verwijderd.`,()=>{
+    const lib=state.libraries;
+    if(kind==='types')lib.types[cat]=lib.types[cat].filter(x=>x!==v);
+    else lib[kind]=lib[kind].filter(x=>x!==v);
+    if(kind==='categories')delete lib.types[v];
   });
 }
 

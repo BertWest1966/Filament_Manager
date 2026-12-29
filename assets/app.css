@@ -261,3 +261,12 @@ body:has(.view.active>.selection-bar:not([hidden])) .app-toast{bottom:calc(190px
   .app-toast{bottom:24px}body:has(.view.active>.selection-bar:not([hidden])) .app-toast{bottom:96px}
 }
 @media(min-width:1100px){.dash{grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}}
+
+/* bibliotheek: types per materiaal */
+.library-group{padding:12px 0 4px}
+.library-group+.library-group{border-top:8px solid var(--bg);margin:0 -14px;padding-inline:14px}
+.library-group>h2{display:flex;align-items:center;gap:8px}
+.library-group>h2::before{content:"";width:5px;height:1.1em;border-radius:2px;background:var(--cat)}
+.library-group>h2+.row{border-top:0}
+#libraryForm label+label{margin-top:14px}
+#libraryForm label[hidden]+label{margin-top:0}
