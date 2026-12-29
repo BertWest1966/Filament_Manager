@@ -20,8 +20,8 @@ th{text-align:left;border-bottom:1.5px solid #000;padding:1.6mm 1.4mm}
 td{border-bottom:.5px solid #aaa;padding:1.4mm;line-height:1.1}
 th:nth-child(1),td:nth-child(1){width:18%}
 th:nth-child(2),td:nth-child(2){width:20%}
-th:nth-child(3),td:nth-child(3){width:44%}
-th:nth-child(4),td:nth-child(4){width:18%}
+th:nth-child(3),td:nth-child(3){width:30%}
+th:nth-child(4),td:nth-child(4){width:14%}
 tr{break-inside:avoid;page-break-inside:avoid}
 @media(max-width:900px){.page{width:calc(100vw - 16px);min-height:0;margin:8px;padding:14px;box-shadow:none}h1{font-size:20px}table{font-size:12px}th,td{padding:6px 4px}}
 @media print{body{background:#fff}.toolbar{display:none!important}.page{width:auto;min-height:auto;margin:0;padding:0;box-shadow:none}@page{size:A4 portrait;margin:12mm}}
@@ -30,9 +30,9 @@ tr{break-inside:avoid;page-break-inside:avoid}
 <body>
 <div class="toolbar"><a href="index.html">← Terug</a><button id="printBtn">Afdrukken</button></div>
 <main class="page">
-<h1>Filament Manager 11.1.8 – Voorraad Spoelen</h1>
+<h1>Voorraad Spoelen</h1>
 <div class="meta"><span id="printedAt"></span><span id="count"></span></div>
-<table><thead><tr><th>Categorie</th><th>Type</th><th>Kleur</th><th>Nummer</th></tr></thead><tbody id="rows"></tbody></table>
+<table><thead><tr><th>Materiaal</th><th>Type</th><th>Kleur</th><th>Nummer</th><th>Inhoud</th></tr></thead><tbody id="rows"></tbody></table>
 </main>
 <script>
 (() => {
@@ -43,11 +43,11 @@ tr{break-inside:avoid;page-break-inside:avoid}
  const state=getState();
  const map=new Map((state.catalog||[]).map(f=>[f.id,f]));
  const source=KIND==='spools'?(state.spools||[]):(state.refills||[]);
- const items=source.map(item=>{const f=map.get(item.filamentId)||{};return{category:f.category||'',type:f.type||'',color:f.color||'',number:item.number||''}})
+ const items=source.map(item=>{const f=map.get(item.filamentId)||{};return{category:f.category||'',type:f.type||'',color:f.color||'',number:item.number||'',level:item.status==='inactive'?'Buiten gebruik':`${Number(item.level)||0}%`}})
  .sort((a,b)=>a.category.localeCompare(b.category,'nl')||a.type.localeCompare(b.type,'nl')||a.color.localeCompare(b.color,'nl')||a.number.localeCompare(b.number,'nl',{numeric:true}));
  printedAt.textContent='Afdrukdatum: '+new Date().toLocaleString('nl-BE');
  count.textContent='Aantal: '+items.length;
- rows.innerHTML=items.length?items.map(x=>`<tr><td>${esc(x.category)}</td><td>${esc(x.type)}</td><td>${esc(x.color)}</td><td>${esc(x.number)}</td></tr>`).join(''):'<tr><td colspan="4">Geen gegevens gevonden.</td></tr>';
+ rows.innerHTML=items.length?items.map(x=>`<tr><td>${esc(x.category)}</td><td>${esc(x.type)}</td><td>${esc(x.color)}</td><td>${esc(x.number)}</td><td>${esc(x.level)}</td></tr>`).join(''):'<tr><td colspan="5">Geen gegevens gevonden.</td></tr>';
  printBtn.onclick=()=>window.print();
 })();
 </script>

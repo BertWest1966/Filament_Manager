@@ -1,680 +1,208 @@
 <!doctype html>
 <html lang="nl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#111827">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Filament">
-  <title>Filament Manager v11.1.8</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="assets/icon-180.png">
-  <link rel="stylesheet" href="assets/app.css?v=11.1.8">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eceff0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151a1b" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Filament">
+<title>Filament Manager</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="assets/app.css?v=12.0.0">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></symbol><symbol id="i-spool" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="2"/></symbol><symbol id="i-refill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M20 14.5l1.5 6"/></symbol><symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M4 12h16"/></symbol><symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h3l2.4 11h9.8L20.5 8H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></symbol><symbol id="i-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h12v10H2zM14 10h4l4 3v3h-8"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></symbol><symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16"/><path d="M8.5 16v-5M13 16V7M17.5 16v-7"/></symbol><symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-tag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></symbol><symbol id="i-log" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol><symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol><symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></symbol></svg>
 <div class="app-shell">
-
-  <aside class="desktop-sidebar">
-    <div class="brand">
-      <strong>Filament Manager</strong>
-      <span>Versie 11.1.8</span>
+<aside class="sidebar">
+  <div class="brand"><strong>Filament Manager</strong></div>
+  <nav aria-label="Hoofdmenu">
+    <button type="button" data-view="dashboard"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>Dashboard</span></button>
+    <button type="button" data-view="spoelen"><svg class="icon" aria-hidden="true"><use href="#i-spool"/></svg><span>Spoelen</span></button>
+    <button type="button" data-view="refills"><svg class="icon" aria-hidden="true"><use href="#i-refill"/></svg><span>Refills</span></button>
+    <button type="button" data-view="scannen"><svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg><span>Scannen</span></button>
+    <h2>Bestellen</h2>
+    <button type="button" data-view="bestellijst"><svg class="icon" aria-hidden="true"><use href="#i-cart"/></svg><span>Bestellijst</span><b class="nav-badge" data-badge="order" hidden></b></button>
+    <button type="button" data-view="bestellingen"><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg><span>Onderweg</span><b class="nav-badge" data-badge="transit" hidden></b></button>
+    <h2>Overzicht</h2>
+    <button type="button" data-view="statistiek"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span>Statistiek</span></button>
+    <button type="button" data-view="logboek"><svg class="icon" aria-hidden="true"><use href="#i-log"/></svg><span>Logboek</span></button>
+    <h2>Beheer</h2>
+    <button type="button" data-view="catalogus"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg><span>Catalogus</span></button>
+    <button type="button" data-view="bibliotheken"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span>Bibliotheek</span></button>
+    <button type="button" data-view="meer"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg><span>Instellingen</span></button>
+  </nav>
+  <button type="button" class="sync-chip" data-action="open-sync"><i></i><span class="sync-text">Starten…</span></button>
+</aside>
+<div class="main-shell">
+  <header class="topbar">
+    <h1 id="viewTitle">Dashboard</h1>
+    <button type="button" class="sync-chip" data-action="open-sync"><i></i><span class="sync-text">Starten…</span></button>
+    <div class="global-search"><div class="fm-search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="globalSearch" type="search" data-clearable-search="true" placeholder="Zoek filament of nummer" aria-label="Zoek filament of nummer" autocomplete="off"><button type="button" class="fm-clear-search" aria-label="Zoekveld leegmaken" hidden>×</button></div><div id="globalResults" class="search-results hidden"></div></div>
+  </header>
+  <main>
+  <section id="dashboard" class="view active">
+    <div class="dash">
+      <div class="dash-rack">
+        <div class="rack-head"><p id="rackSummary"></p><button type="button" class="primary" id="dashboardScanSpoolBtn"><svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg>Spoel scannen</button></div>
+        <div id="dashboardList"></div>
+      </div>
+      <aside class="dash-side">
+        <section class="panel"><h2>Actie nodig</h2><div id="attentionList"></div></section>
+        <section class="panel"><h2>Voorraad per materiaal</h2><div id="categoryBars" class="bars"></div></section>
+      </aside>
     </div>
-    <nav>
-      <button data-view="dashboard" class="active"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M9.5 20v-6h5v6"/></svg></span><span>Dashboard</span></button>
-      <button data-view="spoelen"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M4 12h5M15 12h5"/></svg></span><span>Spoelen</span></button>
-      <button data-view="refills"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10l2 3v8H5v-8l2-3Z"/><path d="M9 7V4h6v3M8 13h8"/></svg></span><span>Refill</span></button>
-      <button data-view="scannen"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M8 8h8v8H8z"/></svg></span><span>Scannen</span></button>
-      <button data-view="bestellijst"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></span><span>Bestellijst</span></button>
-      <button data-view="bestellingen"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6z"/><path d="M9 7h6M9 11h6M9 15h6"/></svg></span><span>Lopende bestellingen</span></button>
-      <button data-view="catalogus"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A3.5 3.5 0 0 1 7.5 2H20v17H7.5A3.5 3.5 0 0 0 4 22Z"/><path d="M4 5.5V22M8 6h8"/></svg></span><span>Cataloog</span></button>
-      <button data-view="voorraad"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 7 8-4 8 4-8 4Z"/><path d="M4 7v10l8 4 8-4V7M12 11v10"/></svg></span><span>Voorraad</span></button>
-      <button data-view="bibliotheken"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15 5l4-1 2 15-4 1z"/></svg></span><span>Bibliotheek</span></button>
-      <button data-view="logboek"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg></span><span>Logboek</span></button>
-      <button data-view="meer"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span><span>Meer</span></button>
+  </section>
+
+  <section id="spoelen" class="view">
+    <div class="toolbar"><button class="primary" type="button" id="newSpoolBtn">Nieuwe spoel</button><div class="fm-search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="spoolScreenSearch" type="search" data-clearable-search="true" placeholder="Zoek nummer, type of kleur" aria-label="Zoek nummer, type of kleur" autocomplete="off"><button type="button" class="fm-clear-search" aria-label="Zoekveld leegmaken" hidden>×</button></div>
+      <select id="spoolScreenFilter" aria-label="Welke spoelen"><option value="active">In gebruik</option><option value="empty">Leeg</option><option value="low">25% of minder</option><option value="inactive">Buiten gebruik</option><option value="all">Alle spoelen</option></select><select id="spoolScreenSort" aria-label="Volgorde"><option value="filament">Op filament</option><option value="number-asc">Nummer, laag naar hoog</option><option value="number-desc">Nummer, hoog naar laag</option></select></div>
+    <div id="spoolScreenList"></div><div class="selection-bar" data-selection-bar="spoel" hidden><span></span><button type="button" data-action="clear-selection" data-kind="spoel">Selectie wissen</button><button type="button" class="primary" data-action="print-selection" data-kind="spoel">Stickers afdrukken</button></div>
+  </section>
+
+  <section id="refills" class="view">
+    <div class="toolbar"><button class="primary" type="button" id="newRefillBtn">Nieuwe refill</button><div class="fm-search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="refillScreenSearch" type="search" data-clearable-search="true" placeholder="Zoek nummer, type of kleur" aria-label="Zoek nummer, type of kleur" autocomplete="off"><button type="button" class="fm-clear-search" aria-label="Zoekveld leegmaken" hidden>×</button></div><select id="refillScreenSort" aria-label="Volgorde"><option value="filament">Op filament</option><option value="number-asc">Nummer, laag naar hoog</option><option value="number-desc">Nummer, hoog naar laag</option></select></div>
+    <div id="refillScreenList"></div><div class="selection-bar" data-selection-bar="refill" hidden><span></span><button type="button" data-action="clear-selection" data-kind="refill">Selectie wissen</button><button type="button" class="primary" data-action="print-selection" data-kind="refill">Stickers afdrukken</button></div>
+  </section>
+
+  <section id="scannen" class="view narrow">
+    <div class="panel">
+      <h2>Hoeveelheid aanpassen</h2>
+      <p class="note">Scan de sticker op de spoel en tik aan hoeveel er nog op zit.</p>
+      <button type="button" class="primary wide" data-action="scan-level"><svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg>Spoel scannen</button>
+    </div>
+    <div class="panel">
+      <h2>Refill op een spoel zetten</h2>
+      <div class="segmented"><button type="button" id="fillScanModeBtn">Scannen</button><button type="button" id="fillManualModeBtn">Uit de lijst kiezen</button></div>
+      <p id="fillModeStatus" class="note" aria-live="polite"></p>
+      <button type="button" id="fillStartScanBtn" class="wide"><svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg>Spoel scannen</button>
+      <div class="form-grid">
+        <label>Spoel<input id="quickFillSpool" placeholder="Nog niet gescand" autocapitalize="characters"><select id="quickFillSpoolSelect" class="hidden"><option value="">Kies een spoel</option></select><span id="quickFillSpoolInfo" class="scan-filament-info hidden"></span></label>
+        <label>Refill<input id="quickFillRefill" placeholder="Nog niet gekozen" autocapitalize="characters"><span id="quickFillRefillInfo" class="scan-filament-info hidden"></span></label>
+      </div>
+      <div id="smartRefillPanel" class="smart-refill-panel hidden" aria-live="polite"><h3>Passende refills</h3><div id="smartRefillList"></div><button type="button" id="scanRefillAlternativeBtn" class="hidden">Refill scannen in plaats van kiezen</button></div>
+      <div class="dialog-actions"><button type="button" id="rescanPairBtn" class="hidden">Opnieuw scannen</button><button type="button" id="confirmScannedPairBtn" class="primary hidden">Scan bevestigen</button><button type="button" class="primary" id="quickFillBtn">Koppelen</button></div>
+    </div>
+  </section>
+
+  <section id="bestellijst" class="view">
+    <div class="toolbar"><button type="button" class="primary" id="manualOrderAddBtn">Filament toevoegen</button><div class="fm-search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="orderListSearch" type="search" data-clearable-search="true" placeholder="Zoek type of kleur" aria-label="Zoek type of kleur" autocomplete="off"><button type="button" class="fm-clear-search" aria-label="Zoekveld leegmaken" hidden>×</button></div></div>
+    <p class="note">Filamenten onder hun minimum verschijnen hier vanzelf. Wat al onderweg is, wordt afgetrokken.</p>
+    <div id="orderList" class="rows"></div>
+  </section>
+
+  <section id="bestellingen" class="view">
+    <div class="toolbar"><button class="primary" type="button" id="newOrderBtn">Nieuwe bestelling</button><div class="fm-search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="ordersSearch" type="search" data-clearable-search="true" placeholder="Zoek leverancier of filament" aria-label="Zoek leverancier of filament" autocomplete="off"><button type="button" class="fm-clear-search" aria-label="Zoekveld leegmaken" hidden>×</button></div></div>
+    <div id="ordersList" class="rows"></div>
+  </section>
+
+  <section id="statistiek" class="view">
+    <div class="stat-strip">
+      <div><span>Deze maand</span><strong id="statsMonthTotal">0</strong></div><div><span>Dit kwartaal</span><strong id="statsQuarterTotal">0</strong></div><div><span>Dit jaar</span><strong id="statsYearTotal">0</strong></div><div><span>Totaal</span><strong id="statsAllTotal">0</strong></div>
+    </div>
+    <div class="stats-controls">
+      <div class="segmented"><button type="button" data-stats-mode="month">Maand</button><button type="button" data-stats-mode="quarter">Kwartaal</button><button type="button" data-stats-mode="year">Jaar</button><button type="button" data-stats-mode="total">Totaal</button></div>
+      <div class="stats-period-nav"><button type="button" id="statsPrevBtn" aria-label="Vorige periode">‹</button><strong id="statsPeriodLabel"></strong><button type="button" id="statsNextBtn" aria-label="Volgende periode">›</button></div>
+      <p><strong id="statsPeriodTotal">0</strong> <span id="statsPeriodSubtitle"></span></p>
+    </div>
+    <div class="stats-grid">
+      <section class="panel stats-wide"><h2 id="statsTimelineTitle">Verbruik</h2><div id="statsTimelineChart" class="stats-chart"></div></section>
+      <section class="panel"><h2>Per materiaal</h2><div id="statsCategoryChart"></div></section>
+      <section class="panel"><h2>Per type en kleur</h2><div id="statsDetailTable"></div></section>
+    </div>
+    <section class="panel"><h2>Geregistreerde rollen</h2><p class="note">Elke keer dat een spoel op 100% komt, telt als één rol. Klopt er iets niet, verwijder dan de registratie.</p><div id="statsUsageLog" class="rows"></div></section>
+  </section>
+
+  <section id="logboek" class="view">
+    <div class="toolbar"><select id="historySpool" aria-label="Geschiedenis van een spoel"><option value="">Alle gebeurtenissen</option></select><div class="fm-search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="logSearch" type="search" data-clearable-search="true" placeholder="Zoek in het logboek" aria-label="Zoek in het logboek" autocomplete="off"><button type="button" class="fm-clear-search" aria-label="Zoekveld leegmaken" hidden>×</button></div></div>
+    <div id="logList" class="rows log-rows"></div><button type="button" id="logMoreBtn" class="wide" hidden>Meer tonen</button>
+  </section>
+
+  <section id="catalogus" class="view">
+    <div class="toolbar"><button class="primary" type="button" id="newFilamentBtn">Nieuw filament</button><div class="fm-search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="catalogSearch" type="search" data-clearable-search="true" placeholder="Zoek materiaal, type of kleur" aria-label="Zoek materiaal, type of kleur" autocomplete="off"><button type="button" class="fm-clear-search" aria-label="Zoekveld leegmaken" hidden>×</button></div></div>
+    <div id="catalogList" class="rows"></div>
+  </section>
+
+  <section id="bibliotheken" class="view">
+    <div class="segmented scroll"><button type="button" data-library-kind="colors">Kleuren</button><button type="button" data-library-kind="types">Types</button><button type="button" data-library-kind="brands">Merken</button><button type="button" data-library-kind="suppliers">Leveranciers</button><button type="button" data-library-kind="categories">Materialen</button></div>
+    <div class="toolbar"><button class="primary" type="button" id="addLibraryValueBtn">Toevoegen</button><div class="fm-search-field"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="librarySearch" type="search" data-clearable-search="true" placeholder="Zoeken" aria-label="Zoeken" autocomplete="off"><button type="button" class="fm-clear-search" aria-label="Zoekveld leegmaken" hidden>×</button></div></div>
+    <div id="libraryManagerList" class="rows"></div>
+  </section>
+
+  <section id="meer" class="view narrow">
+    <nav class="more-nav" aria-label="Meer schermen">
+      <button type="button" data-view="bestellijst"><svg class="icon" aria-hidden="true"><use href="#i-cart"/></svg><span>Bestellijst</span><b class="nav-badge" data-badge="order" hidden></b></button><button type="button" data-view="bestellingen"><svg class="icon" aria-hidden="true"><use href="#i-truck"/></svg><span>Onderweg</span><b class="nav-badge" data-badge="transit" hidden></b></button><button type="button" data-view="statistiek"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg><span>Statistiek</span></button><button type="button" data-view="logboek"><svg class="icon" aria-hidden="true"><use href="#i-log"/></svg><span>Logboek</span></button><button type="button" data-view="catalogus"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg><span>Catalogus</span></button><button type="button" data-view="bibliotheken"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg><span>Bibliotheek</span></button>
     </nav>
-  </aside>
+    <section class="panel" id="firebaseSyncPanel"><h2>Synchronisatie</h2>
+      <p id="firebaseSyncStatus">Starten…</p>
+      <form id="firebaseLoginForm"><div id="firebaseLoginBox" class="form-grid"><label>E-mailadres<input id="firebaseEmail" type="email" autocomplete="username" required></label><label>Wachtwoord<input id="firebasePassword" type="password" autocomplete="current-password" required></label><button type="submit" class="primary" id="firebaseLoginBtn">Aanmelden</button></div></form>
+      <div id="firebaseUserBox" class="hidden"><p id="firebaseUserText" class="note"></p><div class="button-row"><button type="button" id="firebaseLogoutBtn">Afmelden</button></div>
+        <details><summary>Cloud herstellen vanaf dit toestel</summary><p class="note">Alleen nodig als de gegevens in de cloud fout zijn en die op dit toestel juist. Maak eerst een back-up.</p><button type="button" class="danger" id="firebasePushLocalBtn">Cloud vervangen</button></details></div>
+    </section>
+    <section class="panel"><h2>Back-up</h2><p class="note" id="backupStatus">Bewaar af en toe een kopie, los van Firebase.</p>
+      <div class="button-row"><button class="primary" type="button" id="createBackupBtn">Back-up maken</button><label class="file-button">Back-up terugzetten<input id="restoreBackupInput" type="file" accept=".json,application/json"></label></div>
+      <button type="button" id="rescueBtn" class="link" hidden>Kopie van vóór versie 12 downloaden</button>
+      <details><summary>Lukt terugzetten niet?</summary><pre id="backupDiagnosis">Nog geen bestand getest.</pre><button type="button" id="copyDiagnosisBtn">Diagnose kopiëren</button></details>
+    </section>
+    <section class="panel"><h2>Voorraadlijst op papier</h2><div class="button-row"><a class="button" href="voorraad-spoelen.html">Spoelen (A4)</a><a class="button" href="voorraad-refills.html">Refills (A4)</a></div></section>
+    <p class="note version">Versie 12.0.0</p>
+  </section>
 
-  <div class="main-shell">
-    <header class="mobile-header">
-      <div>
-        <strong>Filament Manager</strong>
-        <span>Versie 11.1.8</span>
-      </div>
-    </header>
-
-    <div class="global-search">
-      <div class="fm-search-field">
-        <input id="globalSearch" data-clearable-search="true" placeholder="Zoek filament, spoel of refill">
-        <button type="button" class="fm-clear-search" aria-label="Wis zoek filament, spoel of refill" title="Zoekveld leegmaken" hidden>×</button>
-      </div>
-      <div id="globalResults" class="search-results hidden"></div>
-    </div>
-
-    <div class="firebase-sync-bar" id="firebaseSyncBar">
-      <span class="firebase-sync-dot busy" id="firebaseSyncDot" aria-hidden="true"></span>
-      <span id="firebaseSyncBarText">Firebase: starten…</span>
-      <button type="button" id="firebaseOpenSettingsBtn" onclick="setView('meer');document.getElementById('firebaseSyncPanel')?.scrollIntoView({behavior:'smooth',block:'start'})">Instellen</button>
-    </div>
-
-    <main>
-      <section id="dashboard" class="view active">
-        <div class="summary-grid">
-          <div class="summary-card"><span>Spoelen</span><strong id="sumSpools">0</strong></div>
-          <div class="summary-card"><span>Refills</span><strong id="sumRefills">0</strong></div>
-          <div class="summary-card"><span>Lege spoelen</span><strong id="sumEmpty">0</strong></div>
-          <div class="summary-card"><span>Onder minimum</span><strong id="sumLow">0</strong></div>
-        </div>
-        <div class="fm11-overview" aria-label="Visueel voorraaddashboard">
-          <div class="fm11-panel fm11-spotlight">
-            <div class="fm11-heading"><h2>Voorraad in beeld</h2><span id="fm11Status" class="fm11-muted">Actuele voorraad</span></div>
-            <div id="fm11CategoryBars" class="fm11-bars"></div>
-          </div>
-          <div class="fm11-panel fm11-alerts">
-            <div class="fm11-heading"><h2>Bijna lege spoelen</h2><span id="fm11LowCount" class="fm11-count">0</span></div>
-            <p class="fm11-muted">25% of minder, zonder beschikbare refill voor dit filament.</p>
-            <div id="fm11LowList" class="fm11-low-list"></div>
-          </div>
-        </div>
-        <div class="fm11-panel fm11-history-panel">
-          <div class="fm11-heading"><h2>Geschiedenis per spoel</h2><span class="fm11-muted">Ook op iPhone</span></div>
-          <div class="fm11-history-controls"><label for="fm11HistorySpool">Kies een spoel</label><select id="fm11HistorySpool"><option value="">Selecteer een spoelnummer</option></select></div>
-          <div id="fm11HistoryList" class="fm11-history-list"><div class="fm11-muted">Selecteer een spoel om de geschiedenis te bekijken.</div></div>
-        </div>
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Voorraad</h2>
-            <button type="button" id="dashboardScanSpoolBtn">Spoel scannen</button>
-            <div class="fm-search-field">
-              <input id="dashboardSearch" data-clearable-search="true" placeholder="Zoek type of kleur">
-              <button type="button" class="fm-clear-search" aria-label="Wis zoek type of kleur" title="Zoekveld leegmaken" hidden>×</button>
-            </div>
-          </div>
-          <div id="dashboardList"></div>
-        </div>
-      </section>
-
-      <section id="catalogus" class="view">
-        <div class="toolbar">
-          <button class="primary" id="newFilamentBtn">Nieuw filament</button>
-          <div class="fm-search-field">
-            <input id="catalogSearch" data-clearable-search="true" placeholder="Zoek categorie, type of kleur">
-            <button type="button" class="fm-clear-search" aria-label="Wis zoek categorie, type of kleur" title="Zoekveld leegmaken" hidden>×</button>
-          </div>
-        </div>
-        <div class="panel"><div id="catalogList"></div></div>
-      </section>
-
-      <section id="voorraad" class="view">
-        <div class="toolbar">
-          <button class="primary" id="newSpoolBtn">Nieuwe spoel</button>
-          <button id="newRefillBtn">Nieuwe refill</button>
-          <button id="printSelectedLabelsBtn">Print geselecteerde stickers (max. 9)</button>
-          <div class="fm-search-field">
-            <input id="stockSearch" data-clearable-search="true" placeholder="Zoek nummer, type of kleur">
-            <button type="button" class="fm-clear-search" aria-label="Wis zoek nummer, type of kleur" title="Zoekveld leegmaken" hidden>×</button>
-          </div>
-          <select id="stockSort">
-            <option value="filament">Categorie → type → kleur</option>
-            <option value="number-asc">Nummer oplopend</option>
-            <option value="number-desc">Nummer aflopend</option>
-          </select>
-        </div>
-        <div class="tabs">
-          <button data-stock-mode="spools" class="active">Spoelen</button>
-          <button data-stock-mode="refills">Refills</button>
-        </div>
-        <div class="panel"><div id="stockList"></div></div>
-      </section>
-
-      <section id="spoelen" class="view">
-        <div class="toolbar">
-          <button class="primary" type="button" onclick="openSpool()">Nieuwe spoel</button>
-          <button type="button" id="printSelectedSpoolLabelsBtn">Print geselecteerde stickers (max. 9)</button>
-          <div class="fm-search-field">
-            <input id="spoolScreenSearch" data-clearable-search="true" placeholder="Zoek nummer, type of kleur">
-            <button type="button" class="fm-clear-search" aria-label="Wis zoek nummer, type of kleur" title="Zoekveld leegmaken" hidden>×</button>
-          </div>
-          <select id="spoolScreenSort">
-            <option value="filament">Categorie → type → kleur</option>
-            <option value="number-asc">Nummer oplopend</option>
-            <option value="number-desc">Nummer aflopend</option>
-          </select>
-        </div>
-        <div class="panel"><div id="spoolScreenList"></div></div>
-      </section>
-
-      <section id="refills" class="view">
-        <div class="toolbar">
-          <button class="primary" type="button" onclick="openRefill()">Nieuwe refill</button>
-          <button type="button" id="printSelectedRefillLabelsBtn">Print geselecteerde stickers (max. 9)</button>
-          <div class="fm-search-field">
-            <input id="refillScreenSearch" data-clearable-search="true" placeholder="Zoek nummer, type of kleur">
-            <button type="button" class="fm-clear-search" aria-label="Wis zoek nummer, type of kleur" title="Zoekveld leegmaken" hidden>×</button>
-          </div>
-          <select id="refillScreenSort">
-            <option value="filament">Categorie → type → kleur</option>
-            <option value="number-asc">Nummer oplopend</option>
-            <option value="number-desc">Nummer aflopend</option>
-          </select>
-        </div>
-        <div class="panel"><div id="refillScreenList"></div></div>
-      </section>
-
-
-      <section id="bestellijst" class="view">
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Automatische bestellijst</h2>
-            <div class="fm-search-field">
-              <input id="orderListSearch" data-clearable-search="true" placeholder="Zoek type of kleur">
-              <button type="button" class="fm-clear-search" aria-label="Wis zoek type of kleur" title="Zoekveld leegmaken" hidden>×</button>
-            </div>
-            <button type="button" id="manualOrderAddBtn">Handmatig toevoegen</button>
-          </div>
-          <div id="orderList"></div>
-        </div>
-      </section>
-
-      <section id="bestellingen" class="view">
-        <div class="toolbar">
-          <button class="primary" id="newOrderBtn">Nieuwe bestelling</button>
-          <div class="fm-search-field">
-            <input id="ordersSearch" data-clearable-search="true" placeholder="Zoek leverancier">
-            <button type="button" class="fm-clear-search" aria-label="Wis zoek leverancier" title="Zoekveld leegmaken" hidden>×</button>
-          </div>
-        </div>
-        <div class="panel"><div id="ordersList"></div></div>
-      </section>
-
-      <section id="scannen" class="view">
-        <div class="panel">
-          <h2>Spoelwissel / refill koppelen</h2>
-          <div class="toolbar fill-mode-tabs">
-            <button type="button" id="fillManualModeBtn">Manueel</button>
-            <button class="active" type="button" id="fillScanModeBtn">Scan spoel</button>
-          </div>
-
-          <p id="fillModeStatus" class="note">Vul de spoel en refill manueel in.</p>
-
-          <div class="form-grid">
-            <label class="backup-restore-button">Te wisselen spoel
-              <input id="quickFillSpool" placeholder="S0001">
-              <select id="quickFillSpoolSelect" class="hidden" aria-label="Kies een spoelnummer" autocomplete="off">
-                <option value="">Kies een spoelnummer…</option>
-              </select>
-              <div id="quickFillSpoolInfo" class="scan-filament-info hidden"></div>
-            </label>
-            <label>Refill
-              <input id="quickFillRefill" placeholder="R0001">
-              <div id="quickFillRefillInfo" class="scan-filament-info hidden"></div>
-            </label>
-          </div>
-
-          <div id="smartRefillPanel" class="smart-refill-panel hidden" aria-live="polite">
-            <h3>Passende refills</h3>
-            <div id="smartRefillList"></div>
-            <button type="button" id="scanRefillAlternativeBtn" class="hidden">Refill scannen (alternatief)</button>
-          </div>
-          <div class="dialog-actions">
-            <button type="button" id="fillStartScanBtn" class="hidden">Spoel scannen</button>
-            <button type="button" id="confirmScannedPairBtn" class="primary hidden">Scan bevestigen</button>
-            <button type="button" id="rescanPairBtn" class="hidden">Opnieuw scannen</button>
-            <button class="primary" id="quickFillBtn">Koppelen</button>
-          </div>
-        </div>
-      </section>
-
-      <section id="bibliotheken" class="view">
-        <div class="panel">
-          <div class="library-tabs">
-            <button data-library-kind="colors" class="active">Kleuren</button>
-            <button data-library-kind="types">Types</button>
-            <button data-library-kind="brands">Merken</button>
-            <button data-library-kind="suppliers">Leveranciers</button>
-            <button data-library-kind="categories">Categorieën</button>
-          </div>
-          <div class="toolbar">
-            <button class="primary" id="addLibraryValueBtn">Nieuwe waarde</button>
-            <div class="fm-search-field">
-              <input id="librarySearch" data-clearable-search="true" placeholder="Zoeken">
-              <button type="button" class="fm-clear-search" aria-label="Wis zoeken" title="Zoekveld leegmaken" hidden>×</button>
-            </div>
-          </div>
-          <div id="libraryManagerList"></div>
-        </div>
-      </section>
-
-
-      <section id="statistiek" class="view">
-        <div class="summary-grid stats-summary-grid">
-          <div class="summary-card"><span>Deze maand</span><strong id="statsMonthTotal">0</strong><small>rollen</small></div>
-          <div class="summary-card"><span>Dit kwartaal</span><strong id="statsQuarterTotal">0</strong><small>rollen</small></div>
-          <div class="summary-card"><span>Dit jaar</span><strong id="statsYearTotal">0</strong><small>rollen</small></div>
-          <div class="summary-card"><span>Totaal</span><strong id="statsAllTotal">0</strong><small>rollen</small></div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head stats-head">
-            <h2>Filamentverbruik</h2>
-            <div class="tabs stats-tabs" id="statsTabs">
-              <button type="button" data-stats-mode="month" class="active">Maand</button>
-              <button type="button" data-stats-mode="quarter">Kwartaal</button>
-              <button type="button" data-stats-mode="year">Jaar</button>
-              <button type="button" data-stats-mode="total">Totaal</button>
-            </div>
-          </div>
-          <div class="stats-period-nav">
-            <button type="button" id="statsPrevBtn" aria-label="Vorige periode">‹</button>
-            <div><strong id="statsPeriodLabel">—</strong><span id="statsPeriodSubtitle"></span></div>
-            <button type="button" id="statsNextBtn" aria-label="Volgende periode">›</button>
-          </div>
-          <div class="stats-period-total">
-            <span>Verbruikte rollen</span>
-            <strong id="statsPeriodTotal">0</strong>
-          </div>
-        </div>
-
-        <div class="panel">
-          <h3 id="statsTimelineTitle">Verbruik per periode</h3>
-          <div id="statsTimelineChart" class="stats-chart" aria-label="Grafiek verbruik per periode"></div>
-          <div id="statsTimeline" class="stats-table-wrap"></div>
-        </div>
-
-        <div class="panel">
-          <h3>Per categorie</h3>
-          <div id="statsCategoryChart" class="stats-chart" aria-label="Grafiek verbruik per categorie"></div>
-          <div id="statsCategoryTable" class="stats-table-wrap"></div>
-        </div>
-
-        <div class="panel">
-          <h3>Per type en kleur</h3>
-          <div id="statsTypeChart" class="stats-chart" aria-label="Grafiek verbruik per type"></div>
-          <div id="statsDetailTable" class="stats-table-wrap"></div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-head">
-            <h3>Verbruikslogboek</h3>
-            <span class="note">Elke registratie op 100% telt als 1 rol.</span>
-          </div>
-          <div id="statsUsageLog" class="stats-table-wrap"></div>
-        </div>
-      </section>
-
-      <section id="logboek" class="view">
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Logboek</h2>
-            <div class="fm-search-field">
-              <input id="logSearch" data-clearable-search="true" placeholder="Zoek actie">
-              <button type="button" class="fm-clear-search" aria-label="Wis zoek actie" title="Zoekveld leegmaken" hidden>×</button>
-            </div>
-          </div>
-          <div id="logList"></div>
-        </div>
-      </section>
-
-      <section id="meer" class="view">
-        <div class="panel">
-          <h2>Beheer</h2>
-          <div class="menu-grid">
-            <button data-view="bestellijst">Bestellen</button>
-            <button data-view="bestellingen">Lopende bestellingen</button>
-            <button data-view="voorraad">Voorraad</button>
-            <button data-view="catalogus">Catalogus</button>
-            <button data-view="bibliotheken">Bibliotheek</button>
-            <button data-view="statistiek">Statistiek</button>
-            <button data-view="logboek">Logboek</button>
-          </div>
-        </div>
-        <div class="panel">
-          <h2>Afdrukken</h2>
-          <p class="note">Druk een compacte A4-voorraadlijst af.</p>
-          <div class="menu-grid">
-            <a class="print-link-button" href="voorraad-spoelen.html">Voorraad Spoelen (A4)</a>
-            <a class="print-link-button" href="voorraad-refills.html">Voorraad Refills (A4)</a>
-          </div>
-        </div>
-        <div class="panel" id="firebaseSyncPanel">
-          <div class="panel-head">
-            <h2>Firebase synchronisatie</h2>
-          </div>
-          <p id="firebaseSyncStatus" class="note">Firebase: starten…</p>
-          <p class="note">Gegevens worden automatisch geladen en gesynchroniseerd tussen Mac en iPhone. Bij een verbindingsprobleem blijft de lokale kopie beschikbaar.</p>
-          <div id="firebaseLoginBox" class="firebase-login-grid">
-            <input id="firebaseEmail" type="email" autocomplete="username" placeholder="E-mailadres">
-            <input id="firebasePassword" type="password" autocomplete="current-password" placeholder="Wachtwoord">
-            <button type="button" class="primary" id="firebaseLoginBtn">Aanmelden</button>
-          </div>
-          <div id="firebaseUserBox" class="hidden">
-            <div class="firebase-user-row">
-              <strong id="firebaseUserText"></strong>
-              <div class="dialog-actions">
-                <button type="button" id="firebasePushLocalBtn" title="Alleen gebruiken om Firebase te herstellen vanaf de lokale kopie op dit apparaat">Cloud herstellen vanaf lokale kopie</button>
-                <button type="button" id="firebaseLogoutBtn">Afmelden</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="panel">
-          <h2>Back-up</h2>
-          <div class="menu-grid">
-            <button class="primary" id="createBackupBtn">Back-up maken</button>
-            <label class="file-button">Back-up terugzetten<input id="restoreBackupInput" type="file" accept=".json"></label>
-          </div>
-          <div id="backupStatus" class="note"></div>
-          <details class="diagnostic-panel">
-            <summary>Importdiagnose</summary>
-            <pre id="backupDiagnosis">Nog geen bestand getest.</pre>
-            <button type="button" id="copyDiagnosisBtn">Diagnose kopiëren</button>
-          </details>
-        </div>
-      </section>
-
-      <section id="detail" class="view">
-        <div class="toolbar"><button id="backFromDetail">← Terug</button></div>
-        <div id="detailContent"></div>
-      </section>
-    </main>
-  </div>
+  <section id="detail" class="view narrow"><button type="button" id="backFromDetail" class="link">‹ Terug</button><div id="detailContent"></div></section>
+  </main>
+</div>
 </div>
 
-<nav class="mobile-bottom-nav">
-  <button data-view="dashboard" class="active"><span>⌂</span>Dashboard</button>
-  <button data-view="spoelen"><span>◫</span>Spoelen</button>
-  <button data-view="refills"><span>▤</span>Refills</button>
-  <button data-view="scannen"><span>▣</span>Scannen</button>
-  <button data-view="meer"><span>•••</span>Meer</button>
+<nav class="bottom-nav" aria-label="Hoofdmenu">
+<button type="button" data-view="dashboard"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>Dashboard</span></button><button type="button" data-view="spoelen"><svg class="icon" aria-hidden="true"><use href="#i-spool"/></svg><span>Spoelen</span></button><button type="button" data-view="scannen"><svg class="icon" aria-hidden="true"><use href="#i-scan"/></svg><span>Scannen</span></button><button type="button" data-view="refills"><svg class="icon" aria-hidden="true"><use href="#i-refill"/></svg><span>Refills</span></button><button type="button" data-view="meer"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg><span>Meer</span></button>
 </nav>
 
-<dialog id="filamentDialog">
-  <form class="dialog-card" id="filamentForm">
-    <h2 id="filamentTitle">Nieuw filament</h2>
-    <div class="form-grid">
-      <label>Categorie<input id="fCategory" list="categoryOptions" required><datalist id="categoryOptions"></datalist></label>
-      <label>Type<input id="fType" list="typeOptions" required><datalist id="typeOptions"></datalist></label>
-      <label>Kleur<input id="fColor" list="colorOptions" required><datalist id="colorOptions"></datalist></label>
-      <label>Merk<input id="fBrand" list="brandOptions" required><datalist id="brandOptions"></datalist></label>
-      <label>Leverancier<input id="fSupplier" list="supplierOptions"><datalist id="supplierOptions"></datalist></label>
-      <label>Minimumvoorraad
-        <select id="fMinimum">
-<option value="0">0</option>
-<option value="0.25">0,25</option>
-<option value="0.5">0,50</option>
-<option value="0.75">0,75</option>
-<option value="1">1,00</option>
-<option value="1.5">1,50</option>
-<option value="2">2,00</option>
-<option value="3">3,00</option>
-<option value="4">4,00</option>
-</select>
-      </label>
-      <label>Gewenste voorraad<select id="fTarget">
-        <option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option>
-      </select></label>
-      <label>Leveranciersreferentie<input id="fSupplierRef"></label>
-    </div>
-    <div class="dialog-actions">
-      <button type="button" id="cancelFilamentBtn">Annuleren</button>
-      <button class="primary" type="submit">Opslaan</button>
-    </div>
-  </form>
-</dialog>
+<dialog id="spoolCardDialog" aria-labelledby="spoolCardTitle"><div class="dialog-card" id="spoolCard"></div></dialog>
 
-<dialog id="spoolDialog">
-  <form class="dialog-card" id="spoolForm">
-    <h2 id="spoolTitle">Nieuwe spoel</h2>
-    <div class="form-grid">
-      <label>Nummer<input id="sNumber" required></label>
-      <label>Filament<select id="sFilament" required></select></label>
-      <label>Inhoud<select id="sLevel">
-        <option value="0">0%</option><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100" selected>100%</option>
-      </select></label>
-      <label>Status<select id="sStatus"><option value="active">Actief</option><option value="inactive">Buiten gebruik</option></select></label>
-    </div>
-    <label id="sPrintNewLabelOption" class="spool-auto-label-option"><input id="sPrintNewLabel" type="checkbox" checked> Na aanmaken automatisch QR-label afdrukken</label>
-    <div class="dialog-actions">
-      <button type="button" data-close="spoolDialog">Annuleren</button>
-      <button class="primary" type="submit">Opslaan</button>
-    </div>
-  </form>
-</dialog>
+<dialog id="filamentDialog"><form class="dialog-card" id="filamentForm"><h2 id="filamentTitle">Nieuw filament</h2>
+<div class="form-grid two"><label>Materiaal<input id="fCategory" list="categoryOptions" required autocomplete="off"><datalist id="categoryOptions"></datalist></label><label>Type<input id="fType" list="typeOptions" required autocomplete="off"><datalist id="typeOptions"></datalist></label><label>Kleur<input id="fColor" list="colorOptions" required autocomplete="off"><datalist id="colorOptions"></datalist></label>
+<label>Kleur op het scherm<span class="color-field"><input id="fHex" type="color"><button type="button" id="fHexAuto" class="link">Automatisch</button></span></label>
+<label>Merk<input id="fBrand" list="brandOptions" required autocomplete="off"><datalist id="brandOptions"></datalist></label><label>Leverancier<input id="fSupplier" list="supplierOptions"  autocomplete="off"><datalist id="supplierOptions"></datalist></label>
+<label>Bijbestellen onder<select id="fMinimum"><option value="0">0</option><option value="0.25">0,25</option><option value="0.5">0,5</option><option value="0.75">0,75</option><option value="1">1</option><option value="1.5">1,5</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label><label>Aanvullen tot<select id="fTarget"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label>
+<label class="span">Referentie leverancier<input id="fSupplierRef" autocomplete="off"></label></div>
+<div class="dialog-actions"><button type="button" class="danger" id="deleteFilamentBtn">Verwijderen</button><span></span><button type="button" data-close="filamentDialog">Annuleren</button><button class="primary" type="submit">Opslaan</button></div></form></dialog>
 
-<dialog id="refillDialog">
-  <form class="dialog-card" id="refillForm">
-    <h2 id="refillTitle">Nieuwe refill</h2>
-    <div class="form-grid">
-      <label>Nummer<input id="rNumber" required></label>
-      <label>Filament<select id="rFilament" required></select></label>
-    </div>
-    <label id="rPrintNewLabelOption" class="spool-auto-label-option"><input id="rPrintNewLabel" type="checkbox" checked> Na aanmaken automatisch QR-label afdrukken</label>
-    <div class="dialog-actions">
-      <button type="button" data-close="refillDialog">Annuleren</button>
-      <button class="primary" type="submit">Opslaan</button>
-    </div>
-  </form>
-</dialog>
+<dialog id="spoolDialog"><form class="dialog-card" id="spoolForm"><h2 id="spoolTitle">Nieuwe spoel</h2>
+<div class="form-grid two"><label>Nummer<input id="sNumber" required autocomplete="off" autocapitalize="characters"></label><label>Hoeveelheid<select id="sLevel"><option value="100">100%</option><option value="75">75%</option><option value="50">50%</option><option value="25">25%</option><option value="0">0%</option></select></label><label class="span">Filament<select id="sFilament" required></select></label><label class="span">Status<select id="sStatus"><option value="active">In gebruik</option><option value="inactive">Buiten gebruik</option></select></label></div>
+<label id="sPrintNewLabelOption" class="check"><input id="sPrintNewLabel" type="checkbox" checked>Sticker afdrukken na het opslaan</label>
+<div class="dialog-actions"><button type="button" class="danger" id="deleteSpoolBtn">Verwijderen</button><span></span><button type="button" data-close="spoolDialog">Annuleren</button><button class="primary" type="submit">Opslaan</button></div></form></dialog>
 
-<dialog id="orderDialog">
-  <form class="dialog-card" id="orderForm">
-    <h2>Nieuwe bestelling</h2>
-    <div class="form-grid">
-      <label>Filament<select id="oFilament"></select></label>
-      <label>Aantal<input id="oQuantity" type="number" min="1" value="1"></label>
-      <label>Leverancier<input id="oSupplier"></label>
-    </div>
-    <div class="dialog-actions">
-      <button type="button" data-close="orderDialog">Annuleren</button>
-      <button class="primary" type="submit">Opslaan</button>
-    </div>
-  </form>
-</dialog>
+<dialog id="refillDialog"><form class="dialog-card" id="refillForm"><h2 id="refillTitle">Nieuwe refill</h2>
+<div class="form-grid"><label>Nummer<input id="rNumber" required autocomplete="off" autocapitalize="characters"></label><label>Filament<select id="rFilament" required></select></label></div>
+<label id="rPrintNewLabelOption" class="check"><input id="rPrintNewLabel" type="checkbox" checked>Sticker afdrukken na het opslaan</label>
+<div class="dialog-actions"><button type="button" class="danger" id="deleteRefillBtn">Verwijderen</button><span></span><button type="button" data-close="refillDialog">Annuleren</button><button class="primary" type="submit">Opslaan</button></div></form></dialog>
 
-<dialog id="libraryDialog">
-  <form class="dialog-card" id="libraryForm">
-    <h2 id="libraryTitle">Waarde</h2>
-    <label>Naam<input id="libraryValueInput" required></label>
-    <div class="dialog-actions">
-      <button type="button" data-close="libraryDialog">Annuleren</button>
-      <button class="primary" type="submit">Opslaan</button>
-    </div>
-  </form>
-</dialog>
+<dialog id="orderDialog"><form class="dialog-card" id="orderForm"><h2>Nieuwe bestelling</h2>
+<div class="form-grid"><label>Filament<select id="oFilament"></select></label><label>Aantal<input id="oQuantity" type="number" inputmode="numeric" min="1" step="1" value="1" required></label><label>Leverancier<input id="oSupplier" list="supplierOptions" autocomplete="off"></label></div>
+<div class="dialog-actions"><button type="button" data-close="orderDialog">Annuleren</button><button class="primary" type="submit">Opslaan</button></div></form></dialog>
 
+<dialog id="receiveDialog"><form class="dialog-card" id="receiveForm"><h2>Bestelling ontvangen</h2><p id="receiveInfo"></p>
+<div class="form-grid"><label>Aantal ontvangen<input id="receiveQty" type="number" inputmode="numeric" min="1" step="1" required></label></div>
+<label class="check"><input id="receivePrint" type="checkbox" checked>Stickers voor de nieuwe refills afdrukken</label>
+<div class="dialog-actions"><button type="button" data-close="receiveDialog">Annuleren</button><button class="primary" type="submit">Ontvangen</button></div></form></dialog>
 
+<dialog id="manualOrderDialog"><form class="dialog-card" id="manualOrderForm"><h2>Aan de bestellijst toevoegen</h2>
+<div class="form-grid"><label>Filament<select id="manualOrderFilament" required></select></label><label>Aantal<select id="manualOrderQty"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label></div>
+<div class="dialog-actions"><button type="button" data-close="manualOrderDialog">Annuleren</button><button type="submit" class="primary">Toevoegen</button></div></form></dialog>
 
-<dialog id="scanDialog">
-  <div class="dialog-card">
-    <h2 id="scanDialogTitle">QR-code scannen</h2>
-    <div id="scanInstruction" class="scan-instruction"></div>
-    <div id="scanConfirmation" class="scan-confirmation hidden"></div>
-    <p id="scannerStatus" class="note">Camera wordt geopend.</p>
-    <div id="qrReader" class="qr-reader"></div>
-    <div class="dialog-actions">
-      <button type="button" id="scanCaptureBtn" class="primary">Scan</button>
-      <button type="button" id="scanCloseBtn">Sluiten</button>
-    </div>
-  </div>
-</dialog>
+<dialog id="libraryDialog"><form class="dialog-card" id="libraryForm"><h2 id="libraryTitle">Waarde</h2><label>Naam<input id="libraryValueInput" required autocomplete="off"></label>
+<div class="dialog-actions"><button type="button" data-close="libraryDialog">Annuleren</button><button class="primary" type="submit">Opslaan</button></div></form></dialog>
 
-<dialog id="dashboardLevelDialog">
-  <form class="dialog-card" id="dashboardLevelForm">
-    <h2>Spoelhoeveelheid aanpassen</h2>
-    <div id="dashboardScannedSpoolInfo" class="scan-spool-info"></div>
-    <label>Nieuwe hoeveelheid
-      <select id="dashboardScannedLevel">
-        <option value="100">100%</option>
-        <option value="75">75%</option>
-        <option value="50">50%</option>
-        <option value="25">25%</option>
-        <option value="0">0%</option>
-      </select>
-    </label>
-    <div class="dialog-actions">
-      <button type="button" id="dashboardLevelCancelBtn">Annuleren</button>
-      <button class="primary" type="submit">Opslaan</button>
-    </div>
-  </form>
-</dialog>
-
-<dialog id="qrDialog">
-  <div class="dialog-card">
-    <h2 id="qrDialogTitle">QR-sticker</h2>
-    <div id="qrSticker" class="qr-sticker">
-      <img id="qrImage" alt="QR-code">
-      <div id="qrNumber" class="qr-number"></div>
-      <div class="qr-divider"></div>
-      <div id="qrType" class="qr-main"></div>
-      <div id="qrColor" class="qr-line"></div>
-      <div id="qrSupplier" class="qr-line"></div>
-      <div id="qrReference" class="qr-small"></div>
-      <div id="qrKind" class="qr-kind"></div>
-    </div>
-    <label class="qr-print-format">Afdrukformaat
-      <select id="qrPrintFormat">
-        <option value="roll200x60" selected>Doorlopende rol 200 x 60 mm</option>
-        <option value="a4">A4 - stickerproef</option>
-      </select>
-    </label>
-    <div class="dialog-actions">
-      <button type="button" data-close="qrDialog">Sluiten</button>
-      <button type="button" class="primary" id="printQrBtn">Sticker afdrukken</button>
-    </div>
-  </div>
-</dialog>
-
-
-
-<div id="inventoryPrintOverlay" class="inventory-print-overlay hidden" aria-hidden="true">
-  <div class="inventory-print-shell">
-    <div class="inventory-print-toolbar no-print">
-      <strong id="inventoryPrintTitle">Afdrukvoorbeeld</strong>
-      <div>
-        <button type="button" id="closeInventoryPrintBtn" onclick="FMPrint.close()">Sluiten</button>
-        <button type="button" class="primary" id="confirmInventoryPrintBtn" onclick="FMPrint.print()">Afdrukken</button>
-      </div>
-    </div>
-    <div id="inventoryPrintPreview" class="inventory-print-preview"></div>
-  </div>
-</div>
-
+<dialog id="scanDialog"><div class="dialog-card"><h2 id="scanDialogTitle">Spoel scannen</h2><p id="scannerStatus" class="note" aria-live="polite"></p><div id="qrReader" class="qr-reader"></div><div class="dialog-actions"><button type="button" id="scanCloseBtn">Sluiten</button></div></div></dialog>
 
 <div id="appToast" class="app-toast" role="status" aria-live="polite"></div>
-<script>
-window.FMPrint = (() => {
-  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  }[char]));
-
-  const getState = () => {
-    const keys = ['filament_manager_v10_0','filament_manager_firebase_test_v9_0_1','filament_manager_v7_1','filament_manager','filament_manager_state'];
-    for (const key of keys) {
-      try {
-        const raw = localStorage.getItem(key);
-        if (!raw) continue;
-        const data = JSON.parse(raw);
-        if (data && Array.isArray(data.catalog)) return data;
-      } catch (error) {}
-    }
-    return {catalog:[],spools:[],refills:[]};
-  };
-
-  const getRows = kind => {
-    const data = getState();
-    const byId = new Map((data.catalog || []).map(item => [item.id, item]));
-    const source = kind === 'spools' ? (data.spools || []) : (data.refills || []);
-    return source.map(item => {
-      const filament = byId.get(item.filamentId) || {};
-      return {
-        category: filament.category || '',
-        type: filament.type || '',
-        color: filament.color || '',
-        number: item.number || ''
-      };
-    }).sort((a,b) =>
-      a.category.localeCompare(b.category,'nl') ||
-      a.type.localeCompare(b.type,'nl') ||
-      a.color.localeCompare(b.color,'nl') ||
-      a.number.localeCompare(b.number,'nl',{numeric:true})
-    );
-  };
-
-  function show(kind) {
-    try {
-      const rows = getRows(kind);
-      const title = kind === 'spools' ? 'Voorraad Spoelen' : 'Voorraad Refills';
-      const overlay = document.getElementById('inventoryPrintOverlay');
-      const preview = document.getElementById('inventoryPrintPreview');
-      const titleElement = document.getElementById('inventoryPrintTitle');
-      if (!overlay || !preview || !titleElement) throw new Error('Afdrukonderdelen ontbreken.');
-
-      titleElement.textContent = title;
-      preview.innerHTML = `
-        <h1>Filament Manager – ${title}</h1>
-        <div class="print-meta">
-          <span>Afdrukdatum: ${escapeHtml(new Date().toLocaleString('nl-BE'))}</span>
-          <span>Aantal: ${rows.length}</span>
-        </div>
-        <table>
-          <thead><tr><th>Categorie</th><th>Type</th><th>Kleur</th><th>Nummer</th></tr></thead>
-          <tbody>${rows.length ? rows.map(row => `
-            <tr><td>${escapeHtml(row.category)}</td><td>${escapeHtml(row.type)}</td><td>${escapeHtml(row.color)}</td><td>${escapeHtml(row.number)}</td></tr>
-          `).join('') : '<tr><td colspan="4">Geen gegevens gevonden.</td></tr>'}</tbody>
-        </table>
-        <div class="print-footer"><span>${title}</span><span>Totaal: ${rows.length}</span></div>`;
-
-      overlay.classList.remove('hidden');
-      overlay.setAttribute('aria-hidden','false');
-      document.body.style.overflow = 'hidden';
-    } catch (error) {
-      alert('Afdrukvoorbeeld kon niet openen: ' + error.message);
-    }
-  }
-
-  function close() {
-    const overlay = document.getElementById('inventoryPrintOverlay');
-    if (overlay) {
-      overlay.classList.add('hidden');
-      overlay.setAttribute('aria-hidden','true');
-    }
-    document.body.style.overflow = '';
-  }
-
-  function print() { window.print(); }
-  return {show, close, print};
-})();
-</script>
-
-<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<dialog id="manualOrderDialog">
-  <form id="manualOrderForm">
-    <h3>Handmatig toevoegen aan bestellijst</h3>
-    <label>Filament
-      <select id="manualOrderFilament" required></select>
-    </label>
-    <label>Aantal
-      <select id="manualOrderQty">
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-            <option value="4">4</option>
-            <option value="5">5</option>
-            <option value="6">6</option>
-            <option value="7">7</option>
-            <option value="8">8</option>
-            <option value="9">9</option>
-            <option value="10">10</option>
-          </select>
-    </label>
-    <div class="dialog-actions">
-      <button type="button" data-close="manualOrderDialog">Annuleren</button>
-      <button type="submit" class="primary">Toevoegen</button>
-    </div>
-  </form>
-</dialog>
-
-<script src="js/app.js?v=11.1.8"></script>
-<script src="js/print-tools.js?v=7.5.5"></script>
+<script src="js/vendor/html5-qrcode.min.js?v=12.0.0" defer></script>
+<script src="js/vendor/qrcode.js?v=12.0.0" defer></script>
+<script src="js/app.js?v=12.0.0" defer></script>
+<script src="js/sync.js?v=12.0.0" defer></script>
+<script src="js/start.js?v=12.0.0" defer></script>
 </body>
 </html>
