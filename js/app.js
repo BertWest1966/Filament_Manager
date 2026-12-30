@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.1.0';
+const APP_VERSION='12.2.0';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -397,26 +397,54 @@ function openRefill(id=null){
   refillTitle.textContent=r?`Refill ${r.number}`:'Nieuwe refill';
   rNumber.value=r?.number||nextNumber('R',state.refills);fillFilamentSelect(rFilament,r?.filamentId);
   $('rPrintNewLabelOption').hidden=!!r;$('rPrintNewLabel').checked=!r;deleteRefillBtn.hidden=!r;
+  rQuantity.value='1';rQuantityField.hidden=!!r;renderRefillSeries();
   refillDialog.showModal();
 }
 newRefillBtn.onclick=()=>openRefill();
+// Opeenvolgende nummers vanaf het ingevulde nummer; bestaande en vroeger gebruikte nummers worden overgeslagen.
+function refillNumberSeries(first,count){
+  const out=[first],m=first.match(/^(.*?)(\d+)$/);
+  if(count<2)return out;
+  if(!m)return null;
+  const taken=new Set([...state.refills.map(r=>r.number),...(state.rollUsage||[]).map(u=>u.refillNumber)].map(n=>String(n||'').trim().toUpperCase()));
+  for(let n=Number(m[2])+1;out.length<count;n++){
+    const number=m[1]+String(n).padStart(m[2].length,'0');
+    if(!taken.has(number))out.push(number);
+  }
+  return out;
+}
+function renderRefillSeries(){
+  const count=editRefillId?1:Number(rQuantity.value),series=refillNumberSeries(rNumber.value.trim().toUpperCase(),count);
+  rNumberLabel.textContent=count>1?'Eerste nummer':'Nummer';
+  rSeries.hidden=count<2;
+  rSeries.textContent=!series?'Het nummer moet eindigen op een cijfer, zoals R0100.':series.length>4?`Er komen ${count} refills bij: ${series.slice(0,3).join(', ')} … ${series.at(-1)}.`:`Er komen ${count} refills bij: ${series.join(', ')}.`;
+  rPrintText.textContent=count>1?`${count} stickers afdrukken na het opslaan`:'Sticker afdrukken na het opslaan';
+}
+rQuantity.onchange=rNumber.oninput=renderRefillSeries;
 refillForm.onsubmit=e=>{
   e.preventDefault();
-  const o={...state.refills.find(r=>r.id===editRefillId),id:editRefillId||uid(),number:rNumber.value.trim().toUpperCase(),filamentId:rFilament.value};
+  const number=rNumber.value.trim().toUpperCase(),filamentId=rFilament.value;
   if(pickerIncomplete(rFilament))return;
-  if(!o.number)return alert('Vul een refillnummer in.');
-  if(state.refills.some(r=>r.id!==o.id&&String(r.number||'').trim().toUpperCase()===o.number)){
-    return alert(`Refillnummer ${o.number} bestaat al. Kies een ander refillnummer.`);
+  if(!number)return alert('Vul een refillnummer in.');
+  if(state.refills.some(r=>r.id!==editRefillId&&String(r.number||'').trim().toUpperCase()===number)){
+    return alert(`Refillnummer ${number} bestaat al. Kies een ander refillnummer.`);
   }
-  const printNewRefillLabel=!editRefillId && !!$('rPrintNewLabel')?.checked;
-  state.refills=editRefillId?state.refills.map(r=>r.id===editRefillId?o:r):[...state.refills,o];
-  log(`Refill ${o.number} ${editRefillId?'gewijzigd':'aangemaakt'}`,o.filamentId);
+  if(editRefillId){
+    state.refills=state.refills.map(r=>r.id===editRefillId?{...r,number,filamentId}:r);
+    log(`Refill ${number} gewijzigd`,filamentId);
+    refillDialog.close();
+    return save();
+  }
+  const series=refillNumberSeries(number,Number(rQuantity.value));
+  if(!series)return alert('Bij meer dan één refill moet het nummer eindigen op een cijfer, zoals R0100.');
+  const print=$('rPrintNewLabel').checked,added=series.map(n=>({id:uid(),number:n,filamentId}));
   refillDialog.close();
-  save();
-  if(printNewRefillLabel){
-    openLabelPrintWindow([printableLabel({...o,kind:'refill'})]);
-  }
-}
+  withUndo(added.length>1?`${added.length} refills toegevoegd: ${series[0]} tot ${series.at(-1)}.`:`Refill ${number} toegevoegd.`,()=>{
+    state.refills.push(...added);
+    log(added.length>1?`${added.length} refills ${label(filament(filamentId))} aangemaakt: ${series.join(', ')}`:`Refill ${number} aangemaakt`,filamentId);
+  });
+  if(print)openLabelPrintWindow(added.map(r=>printableLabel({...r,kind:'refill'})));
+};
 deleteSpoolBtn.onclick=()=>{
   const s=state.spools.find(x=>x.id===editSpoolId);if(!s)return;
   spoolDialog.close();
