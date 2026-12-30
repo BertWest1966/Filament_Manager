@@ -1,4 +1,5 @@
 /* Alles is geladen: eerste weergave, synchronisatie en offline gebruik starten. */
+document.querySelectorAll('.app-version').forEach(el=>el.textContent=`Versie ${APP_VERSION}`);
 renderAll();
 persistLocalState();
 setView('dashboard');

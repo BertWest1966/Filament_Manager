@@ -282,3 +282,8 @@ body:has(.view.active>.selection-bar:not([hidden])) .app-toast{bottom:calc(190px
 .picker .link{min-height:36px;font-size:.875rem;text-align:left}
 .level-buttons .spool{width:38px;height:38px}
 @media(max-width:360px){.level-buttons span{font-size:.8125rem}.level-buttons .spool{width:32px;height:32px}}
+
+/* versienummer */
+.brand small{display:block;color:var(--muted);font-weight:400}
+.version-top{margin-bottom:10px}
+@media(min-width:900px){.version-top{display:none}}

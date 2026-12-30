@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.2.0';
+const APP_VERSION='12.2.1';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';

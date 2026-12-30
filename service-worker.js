@@ -1,4 +1,4 @@
-const VERSION='12.2.0';
+const VERSION='12.2.1';
 const PREFIX='filament-manager-';
 const CACHE=PREFIX+VERSION;
 const v='?v='+VERSION;
