@@ -1,10 +1,10 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.0.1';
+const APP_VERSION='12.1.0';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
-const LEVELS=[100,75,50,25,0];
+const LEVELS=[100,80,60,40,20,0]; // oudere waarden zoals 75% blijven staan tot je ze wijzigt
 const DEFAULTS={categories:['PLA','PETG','TPU','ABS','ASA','Andere'],types:{PLA:['Basic','Matte'],PETG:['Basic'],TPU:['95A'],ABS:['Basic'],ASA:['Basic'],Andere:[]},colors:[],brands:['Bambu Lab'],suppliers:['Bambu Lab']};
 let state=load();
 if(!Array.isArray(state.rollUsage))state.rollUsage=[];
@@ -191,7 +191,7 @@ const ACTIONS={
   'edit-refill':id=>openRefill(id),
   'edit-filament':id=>openFilament(id),
   'open-filament':id=>{$('spoolCardDialog').close();openDetail(id)},
-  'new-spool-for':id=>{openSpool();$('sFilament').value=id},
+  'new-spool-for':id=>{openSpool();fillFilamentSelect($('sFilament'),id)},
   'set-level':(id,el)=>{$('spoolCardDialog').close();setSpoolLevel(id,el.dataset.level)},
   'link-refill':id=>startManualLink(id),
   'spool-history':id=>{const s=state.spools.find(x=>x.id===id);$('spoolCardDialog').close();$('historySpool').value=s.number;$('logSearch').value='';setView('logboek');renderLog()},
@@ -232,18 +232,74 @@ function refreshDatalists(){
   const types=[];Object.values(state.libraries.types).forEach(a=>a.forEach(v=>pushUnique(types,v)));
   typeOptions.innerHTML=types.map(v=>`<option value="${esc(v)}">`).join('');
 }
-function fillFilamentSelect(el,selected=''){
-  const groups={};
-  state.catalog.slice().sort(byFilament).forEach(f=>(groups[f.category]??=[]).push(f));
-  el.innerHTML=Object.entries(groups).map(([c,fs])=>`<optgroup label="${esc(c)}">${fs.map(f=>`<option value="${esc(f.id)}" ${f.id===selected?'selected':''}>${esc(label(f))}</option>`).join('')}</optgroup>`).join('');
+/* Filament kiezen in stappen: materiaal, type, kleur. De gekozen id staat in een verborgen veld;
+   het blok .picker dat erop volgt toont de keuzes. */
+const PICKER_STEPS=[['category','materiaal'],['type','type'],['color','kleur']];
+const pickerPath=new WeakMap();
+let pickerWaitingForNew=null;
+const pickerMatches=path=>state.catalog.filter(f=>path.every((v,i)=>f[PICKER_STEPS[i][0]]===v));
+function fillFilamentSelect(el,id=''){
+  const f=filament(id);
+  el.value=f?f.id:'';
+  pickerPath.set(el,f?PICKER_STEPS.map(([k])=>f[k]):[]);
+  if(!f)advancePicker(el);
+  renderPicker(el);
+}
+// Is er maar één mogelijkheid, dan hoef je die niet zelf aan te tikken.
+function advancePicker(el){
+  const path=pickerPath.get(el);
+  while(path.length<PICKER_STEPS.length){
+    const options=new Set(pickerMatches(path).map(f=>f[PICKER_STEPS[path.length][0]]));
+    if(options.size!==1)break;
+    path.push([...options][0]);
+  }
+  const found=path.length===PICKER_STEPS.length?pickerMatches(path):[];
+  el.value=found.length===1?found[0].id:'';
+}
+function renderPicker(el){
+  const box=el.nextElementSibling,path=pickerPath.get(el),step=path.length,done=!!el.value,chosen=filament(el.value);
+  const byName=(a,b)=>String(a).localeCompare(String(b),'nl',{numeric:true});
+  const matches=pickerMatches(path);
+  const crumbs=path.map((v,i)=>`<button type="button" data-pick-step="${i}" title="Ander${i===1||i===0?'':'e'} ${PICKER_STEPS[i][1]} kiezen">${i===2?colorDotHtml(chosen||matches[0]||v):''}${esc(v)}</button>`).join('');
+  let body='';
+  if(!done&&step<PICKER_STEPS.length){
+    const [key,name]=PICKER_STEPS[step];
+    const options=[...new Set(matches.map(f=>f[key]))].sort(byName);
+    body=`<p>Kies ${name==='kleur'?'de kleur':`het ${name}`}</p><div class="picker-options">${options.map(v=>`<button type="button" data-pick="${esc(v)}">${key==='color'?colorDotHtml(matches.find(f=>f.color===v)):''}${esc(v)}</button>`).join('')}</div>`;
+  }else if(!done){
+    body=`<p>Er zijn er meer met deze naam. Welke bedoel je?</p><div class="picker-options">${matches.map(f=>`<button type="button" data-pick-id="${esc(f.id)}">${esc([f.brand,f.supplierRef&&`ref. ${f.supplierRef}`].filter(Boolean).join(', '))||'Zonder referentie'}</button>`).join('')}</div>`;
+  }
+  box.innerHTML=`<span class="picker-label">Filament</span>${crumbs?`<div class="picker-path">${crumbs}</div>`:''}${body}${done?'':'<button type="button" class="link" data-pick-new>Staat het er niet bij? Nieuw filament aanmaken</button>'}`;
+}
+document.addEventListener('click',e=>{
+  const box=e.target.closest('.picker'),b=box&&e.target.closest('button');
+  if(!b)return;
+  const el=box.previousElementSibling,path=pickerPath.get(el);
+  if('pickNew' in b.dataset){
+    openFilament(null,{category:path[0],type:path[1]});
+    pickerWaitingForNew=el;
+    return;
+  }
+  if(b.dataset.pickStep!==undefined){path.length=Number(b.dataset.pickStep);el.value=''}
+  else if(b.dataset.pickId)el.value=b.dataset.pickId;
+  else{path.push(b.dataset.pick);advancePicker(el)}
+  renderPicker(el);
+  el.onchange?.();
+  (box.querySelector('.picker-options button')||box.querySelector('.picker-path button:last-child'))?.focus({preventScroll:true});
+});
+function pickerIncomplete(el){
+  if(el.value)return false;
+  alert('Kies eerst het filament: materiaal, type en kleur.');
+  return true;
 }
 function ensureOption(el,value){if(![...el.options].some(o=>o.value===String(value)))el.add(new Option(num(value),value));el.value=String(value)}
 function toHex(css){return /^#[0-9a-f]{6}$/i.test(css)?css:'#94a3b8'}
 let hexIsAuto=true;
-function openFilament(id=null){
+function openFilament(id=null,start={}){
+  pickerWaitingForNew=null;
   editFilamentId=id;const f=filament(id);
   filamentTitle.textContent=f?'Filament wijzigen':'Nieuw filament';
-  fCategory.value=f?.category||'PLA';fType.value=f?.type||'';fColor.value=f?.color||'';fBrand.value=f?.brand||'Bambu Lab';fSupplier.value=f?.supplier||'Bambu Lab';
+  fCategory.value=f?.category||start.category||'PLA';fType.value=f?.type||start.type||'';fColor.value=f?.color||'';fBrand.value=f?.brand||'Bambu Lab';fSupplier.value=f?.supplier||'Bambu Lab';
   ensureOption(fMinimum,f?.min??1);ensureOption(fTarget,f?.target??2);fSupplierRef.value=f?.supplierRef||'';
   hexIsAuto=!f?.hex;fHex.value=toHex(colorCss(f||{color:''}));
   deleteFilamentBtn.hidden=!f;
@@ -267,6 +323,7 @@ filamentForm.onsubmit=e=>{
   state.catalog=editFilamentId?state.catalog.map(f=>f.id===o.id?o:f):[...state.catalog,o];
   log(`${label(o)} ${editFilamentId?'gewijzigd':'aangemaakt'}`,o.id);
   filamentDialog.close();save();
+  if(pickerWaitingForNew){const el=pickerWaitingForNew;pickerWaitingForNew=null;fillFilamentSelect(el,o.id);el.onchange?.()}
 };
 deleteFilamentBtn.onclick=()=>{
   const f=filament(editFilamentId);if(!f)return;
@@ -283,8 +340,9 @@ function openSpool(id=null){
   editSpoolId=id;const s=state.spools.find(x=>x.id===id);
   spoolTitle.textContent=s?`Spoel ${s.number}`:'Nieuwe spoel';
   sNumber.value=s?.number||nextNumber('S',state.spools);fillFilamentSelect(sFilament,s?.filamentId);
-  if([...sLevel.options].every(o=>Number(o.value)!==Number(s?.level??100)))sLevel.add(new Option(`${s.level}%`,s.level));
-  sLevel.value=String(Number(s?.level??100));sStatus.value=s?.status||'active';
+  const level=Number(s?.level??100);
+  sLevel.replaceChildren(...[...new Set([level,...LEVELS])].sort((a,b)=>b-a).map(v=>new Option(`${v}%`,v)));
+  sLevel.value=String(level);sStatus.value=s?.status||'active';
   $('sPrintNewLabelOption').hidden=!!s;$('sPrintNewLabel').checked=!s;deleteSpoolBtn.hidden=!s;
   spoolDialog.showModal();
 }
@@ -293,6 +351,7 @@ spoolForm.onsubmit=e=>{
   e.preventDefault();
   const previous=editSpoolId?state.spools.find(s=>s.id===editSpoolId):null;
   const o={...previous,id:editSpoolId||uid(),number:sNumber.value.trim().toUpperCase(),filamentId:sFilament.value,level:Number(sLevel.value),status:sStatus.value};
+  if(pickerIncomplete(sFilament))return;
   if(!o.number)return alert('Vul een spoelnummer in.');
   if(state.spools.some(s=>s.id!==o.id&&String(s.number||'').trim().toUpperCase()===o.number)){
     return alert(`Spoelnummer ${o.number} bestaat al. Kies een ander spoelnummer.`);
@@ -344,6 +403,7 @@ newRefillBtn.onclick=()=>openRefill();
 refillForm.onsubmit=e=>{
   e.preventDefault();
   const o={...state.refills.find(r=>r.id===editRefillId),id:editRefillId||uid(),number:rNumber.value.trim().toUpperCase(),filamentId:rFilament.value};
+  if(pickerIncomplete(rFilament))return;
   if(!o.number)return alert('Vul een refillnummer in.');
   if(state.refills.some(r=>r.id!==o.id&&String(r.number||'').trim().toUpperCase()===o.number)){
     return alert(`Refillnummer ${o.number} bestaat al. Kies een ander refillnummer.`);
@@ -382,7 +442,7 @@ function openSpoolCard(id){
   const s=state.spools.find(x=>x.id===id);if(!s)return;
   const f=filament(s.filamentId),refills=state.refills.filter(r=>r.filamentId===s.filamentId).sort(byNumber);
   $('spoolCard').innerHTML=`<div class="card-head">${spoolSvg(f,s.level)}<div><h2 id="spoolCardTitle">${esc(s.number)}</h2><p>${filamentLabelHtml(f)}</p><p class="note">${s.status==='inactive'?'Buiten gebruik. ':''}${refills.length?`${plural(refills.length,'refill','refills')} op voorraad: ${refills.map(r=>esc(r.number)).join(', ')}`:'Geen refill op voorraad'}</p></div></div>
-    <p class="card-q">Hoeveel zit er nog op?</p>
+    <p class="card-q">Hoeveel zit er nog op?${LEVELS.includes(Number(s.level))?'':` Nu staat er ${Number(s.level)}%.`}</p>
     <div class="level-buttons">${LEVELS.map(l=>`<button type="button" data-action="set-level" data-id="${esc(s.id)}" data-level="${l}" ${Number(s.level)===l?'aria-current="true"':''}>${spoolSvg(f,l)}<span>${l}%</span></button>`).join('')}</div>
     ${refills.length&&s.status!=='inactive'?`<button type="button" class="primary wide" data-action="link-refill" data-id="${esc(s.id)}">Refill op deze spoel zetten</button>`:''}
     <div class="button-row"><button type="button" data-action="edit-spool" data-id="${esc(s.id)}">Wijzigen</button><button type="button" data-action="open-filament" data-id="${esc(s.filamentId)}">Filament</button><button type="button" data-action="spool-history" data-id="${esc(s.id)}">Geschiedenis</button><button type="button" data-action="print-one" data-kind="spoel" data-id="${esc(s.id)}">Sticker</button><button type="button" data-close="spoolCardDialog">Sluiten</button></div>`;
@@ -487,6 +547,7 @@ newOrderBtn.onclick=()=>openOrder();
 oFilament.onchange=()=>oSupplier.value=filament(oFilament.value)?.supplier||'';
 orderForm.onsubmit=e=>{
   e.preventDefault();
+  if(pickerIncomplete(oFilament))return;
   const quantity=Math.floor(Number(oQuantity.value));if(quantity<1)return;
   state.orders.push({id:uid(),date:new Date().toISOString(),filamentId:oFilament.value,quantity,received:0,supplier:oSupplier.value.trim(),status:'Besteld'});
   if(pendingManualId)state.manualOrderList=(state.manualOrderList||[]).filter(x=>x.id!==pendingManualId);
@@ -499,6 +560,7 @@ manualOrderAddBtn.onclick=()=>{
 };
 manualOrderForm.onsubmit=e=>{
   e.preventDefault();
+  if(pickerIncomplete(manualOrderFilament))return;
   const filamentId=manualOrderFilament.value,quantity=Number(manualOrderQty.value),list=state.manualOrderList??=[];
   const old=list.find(x=>x.filamentId===filamentId);
   if(old)old.quantity=Number(old.quantity||0)+quantity;else list.push({id:uid(),filamentId,quantity});

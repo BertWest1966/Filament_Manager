@@ -215,7 +215,7 @@ dialog::backdrop{background:rgba(10,18,18,.5)}
 .dialog-card{padding:20px}
 .dialog-card>h2,.dialog-card>form>h2{font-size:1.25rem;margin-bottom:14px}
 .card-q{margin:18px 0 8px;font-weight:600}
-.level-buttons{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+.level-buttons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-bottom:12px}
 .level-buttons button{flex-direction:column;padding:8px 0;gap:4px}
 .level-buttons [aria-current]{border:2px solid var(--accent);background:var(--accent-soft)}
 #spoolCard .button-row button{flex:1 1 auto}
@@ -270,3 +270,15 @@ body:has(.view.active>.selection-bar:not([hidden])) .app-toast{bottom:calc(190px
 .library-group>h2+.row{border-top:0}
 #libraryForm label+label{margin-top:14px}
 #libraryForm label[hidden]+label{margin-top:0}
+
+/* filament kiezen in stappen */
+.picker{display:grid;gap:8px;justify-items:start}
+.picker-label{font-size:.875rem;font-weight:500}
+.picker p{font-size:.875rem;color:var(--muted)}
+.picker-options,.picker-path{display:flex;flex-wrap:wrap;gap:8px}
+.picker-options button,.picker-path button{gap:4px;padding-inline:14px}
+.picker-options .dot,.picker-path .dot{width:1.05em;height:1.05em}
+.picker-path button{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+.picker .link{min-height:36px;font-size:.875rem;text-align:left}
+.level-buttons .spool{width:38px;height:38px}
+@media(max-width:360px){.level-buttons span{font-size:.8125rem}.level-buttons .spool{width:32px;height:32px}}
