@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.2.1';
+const APP_VERSION='12.3.0';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -118,7 +118,7 @@ function nextNumber(prefix,list){
   const nums=all.map(n=>Number(String(n||'').replace(/\D/g,''))).filter(Number.isFinite);
   return prefix+String((nums.length?Math.max(...nums):0)+1).padStart(4,'0');
 }
-function spoolStock(fid){return state.spools.filter(s=>s.status!=='inactive'&&s.filamentId===fid).reduce((a,s)=>a+Number(s.level||0)/100,0)}
+function spoolStock(fid){return state.spools.filter(s=>s.status!=='inactive'&&s.filamentId===fid).reduce((a,s)=>a+Number(s.level||0),0)/100}
 function refillCount(fid){return state.refills.filter(r=>r.filamentId===fid).length}
 function normalizedFilamentIdentity(filamentId){
   const f=filament(filamentId);
@@ -170,13 +170,13 @@ function usageCountBetween(start,end){
 }
 
 /* ---------- navigatie ---------- */
-const TITLES={dashboard:'Dashboard',spoelen:'Spoelen',refills:'Refills',scannen:'Scannen',bestellijst:'Bestellijst',bestellingen:'Onderweg',statistiek:'Statistiek',logboek:'Logboek',catalogus:'Catalogus',bibliotheken:'Bibliotheek',meer:'Instellingen',detail:'Filament'};
+const TITLES={dashboard:'Dashboard',spoelen:'Spoelen',refills:'Refills',scannen:'Scannen',bestellijst:'Bestellijst',bestellingen:'Onderweg',voorraad:'Voorraad',statistiek:'Statistiek',logboek:'Logboek',catalogus:'Catalogus',bibliotheken:'Bibliotheek',meer:'Instellingen',detail:'Filament'};
 function setView(view){
   currentView=view;
   if(view!=='detail')detailId=null;
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===view));
   document.querySelectorAll('[data-view]').forEach(b=>{const on=b.dataset.view===view;b.classList.toggle('active',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
-  document.querySelector('.global-search').hidden=['spoelen','refills'].includes(view);
+  document.querySelector('.global-search').hidden=['spoelen','refills','voorraad'].includes(view);
   $('viewTitle').textContent=TITLES[view]||'';
   // Op een telefoon hoort een scherm uit "Meer" bij die knop onderaan.
   const bottom=document.querySelector('.bottom-nav');
@@ -504,7 +504,7 @@ function renderDashboard(){
   const cats=new Map();
   state.catalog.forEach(f=>cats.set(f.category,(cats.get(f.category)||0)+totalStock(f.id)));
   const rows=[...cats].filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]),max=Math.max(1,...rows.map(r=>r[1]));
-  $('categoryBars').innerHTML=rows.map(([c,n])=>`<div><span>${esc(c)}</span><i style="--w:${(n/max*100).toFixed(1)}%;--cat:${categoryColor(c)}"></i><strong>${num(n)}</strong></div>`).join('')+(rows.length?'<p class="note">In rollen, refills meegeteld.</p>':empty('Nog geen voorraad.'));
+  $('categoryBars').innerHTML=rows.map(([c,n])=>`<div><span>${esc(c)}</span><i style="--w:${(n/max*100).toFixed(1)}%;--cat:${categoryColor(c)}"></i><strong>${num(n)}</strong></div>`).join('')+(rows.length?'<p class="note">In rollen, refills meegeteld.</p><button type="button" class="link" data-view="voorraad">Overzicht per filament</button>':empty('Nog geen voorraad.'));
 }
 function renderBadges(){
   const n={order:orderItems().length,transit:state.orders.filter(isOpen).length};
@@ -634,6 +634,49 @@ function cancelOrder(id){
     log(`Bestelling ${label(filament(o.filamentId))} geannuleerd`,o.filamentId);
   });
 }
+
+/* ---------- voorraadoverzicht ---------- */
+// Zelfde regels als toOrder(): bestellen zodra de voorraad onder het minimum zakt, aanvullen tot het doel.
+function stockInfo(f){
+  const stock=totalStock(f.id),min=Number(f.min)||0,target=Number(f.target)||0,incoming=openOrdered(f.id),now=toOrder(f);
+  const manual=(state.manualOrderList||[]).filter(x=>x.filamentId===f.id).reduce((a,x)=>a+(Number(x.quantity)||0),0);
+  return {f,stock,min,target,incoming,now,manual,below:stock<min,never:min<=0,
+    left:Math.max(0,Math.round((stock-min)*100)/100),
+    // Verwachte bestelling op het moment dat de voorraad net onder het minimum komt.
+    next:Math.max(0,Math.ceil(target-Math.max(0,min-.01)-incoming))};
+}
+function renderStockOverview(){
+  const q=stockSearch.value.trim(),sort=stockSort.value,filter=stockFilter.value;
+  const all=state.catalog.map(stockInfo);
+  const rows=all.filter(x=>matchesSearch(searchText(x.f),q)&&(filter==='all'||(filter==='order'?x.now>0||x.manual>0:!x.never&&x.left<=.25)));
+  const byLeft=(a,b)=>a.never-b.never||(a.stock-a.min)-(b.stock-b.min);
+  rows.sort((a,b)=>(sort==='left'?byLeft(a,b):sort==='stock'?a.stock-b.stock:0)||byFilament(a.f,b.f));
+  const nOrder=all.filter(x=>x.now>0||x.manual>0).length,nLimit=all.filter(x=>!x.never&&!x.below&&x.left===0).length,total=all.reduce((a,x)=>a+x.stock,0);
+  stockSummary.innerHTML=`<strong>${num(total)}</strong> rollen op voorraad van ${plural(all.length,'filament','filamenten')}. <strong>${nOrder}</strong> te bestellen, <strong>${nLimit}</strong> precies op de limiet.`;
+  const cell=(name,html,cls='')=>`<td class="${cls}" data-label="${name}">${html}</td>`;
+  const row=x=>{
+    const f=x.f,scale=Math.max(x.target,x.stock,.01);
+    const order=[x.now?`<strong class="order-now">Nu ${x.now}</strong>`:x.never?'<span class="muted">Nooit</span>':x.below?'<span class="muted">0</span>':x.next?`<span>${x.next}</span>`:'<span class="muted">0</span>',
+      x.manual?`<small>+ ${x.manual} zelf toegevoegd</small>`:'',x.incoming?`<small>${x.incoming} onderweg</small>`:''].join('');
+    return `<tr class="${x.now||x.manual?'is-order':''}"><th scope="row"><button type="button" class="plain" data-action="open-filament" data-id="${esc(f.id)}">${colorDotHtml(f)}<span>${sort==='filament'?'':`<small>${esc(f.category)} ${esc(f.type)}</small>`}${esc(f.color)}</span></button></th>
+      ${cell('Voorraad',`<span class="stock-bar" style="--w:${(x.stock/scale*100).toFixed(1)}%;--m:${(Math.min(1,x.min/scale)*100).toFixed(1)}%"></span><b>${num(x.stock)}</b>`,'stock-now')}
+      ${cell('Gewenst',num(x.target))}
+      ${cell('Nog te verbruiken',x.never?'<span class="muted">–</span>':x.below?'<span class="order-now">Onder limiet</span>':num(x.left))}
+      ${cell('Limiet',x.never?'<span class="muted">Geen</span>':num(x.min))}
+      ${cell('Wordt besteld',order)}</tr>`;
+  };
+  let body='',group='';
+  for(const x of rows){
+    const g=x.f.category===x.f.type?x.f.category:`${x.f.category} ${x.f.type}`;
+    if(sort==='filament'&&g!==group){group=g;body+=`<tr class="group" style="--cat:${categoryColor(x.f.category)}"><th colspan="6" scope="colgroup">${esc(g)}</th></tr>`}
+    body+=row(x);
+  }
+  stockRows.innerHTML=body||`<tr class="group"><td colspan="6">${empty(q||filter!=='all'?'Geen filamenten gevonden met deze keuze.':'Nog geen filamenten in de catalogus.')}</td></tr>`;
+  const what={all:'Alle filamenten',soon:'Bijna aan de limiet',order:'Te bestellen'}[filter];
+  stockPrintInfo.textContent=`${what}${q?`, gezocht op “${q}”`:''}. Afgedrukt op ${new Date().toLocaleString('nl-BE',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}.`;
+}
+stockSearch.oninput=stockSort.onchange=stockFilter.onchange=renderStockOverview;
+stockPrintBtn.onclick=()=>{renderStockOverview();window.print()};
 
 /* ---------- catalogus en filamentscherm ---------- */
 function renderCatalog(){
@@ -1505,7 +1548,7 @@ statsNextBtn.onclick=()=>{if(!sameCurrentStatsPeriod())moveStatsPeriod(1)};
 
 /* ---------- alles samen ---------- */
 function renderAll(){
-  refreshDatalists();renderDashboard();renderBadges();renderSpoolScreen();renderRefillScreen();renderOrderList();renderOrders();renderCatalog();renderLibraries();renderLog();renderStatistics();refreshManualSpoolOptions();renderBackupInfo();
+  refreshDatalists();renderDashboard();renderBadges();renderSpoolScreen();renderRefillScreen();renderOrderList();renderOrders();renderStockOverview();renderCatalog();renderLibraries();renderLog();renderStatistics();refreshManualSpoolOptions();renderBackupInfo();
   if(currentView==='detail')renderDetail();
   if(globalSearch.value.trim()&&!globalResults.classList.contains('hidden'))renderGlobalSearch();
 }

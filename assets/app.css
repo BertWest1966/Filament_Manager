@@ -287,3 +287,63 @@ body:has(.view.active>.selection-bar:not([hidden])) .app-toast{bottom:calc(190px
 .brand small{display:block;color:var(--muted);font-weight:400}
 .version-top{margin-bottom:10px}
 @media(min-width:900px){.version-top{display:none}}
+
+/* voorraadoverzicht */
+.print-title{display:none}
+.stock-summary{margin-bottom:12px}
+.stock-table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:12px;margin-bottom:12px;font-variant-numeric:tabular-nums}
+.stock-table thead th{position:sticky;top:0;z-index:2;background:var(--surface);font-size:.8125rem;font-weight:500;color:var(--muted);padding:12px 10px 8px;text-align:right;border-bottom:1px solid var(--line);vertical-align:bottom}
+.stock-table thead th:first-child{text-align:left;padding-left:16px;border-radius:12px 0 0}
+.stock-table thead th:last-child{padding-right:16px;border-radius:0 12px 0 0}
+.stock-table tbody th{text-align:left;font-weight:500;padding:0 10px 0 16px}
+.stock-table tbody th button{min-height:44px;width:100%;font-weight:500}
+.stock-table tbody th small{display:block;color:var(--muted);font-weight:400}
+.stock-table td{text-align:right;padding:6px 10px}
+.stock-table td:last-child{padding-right:16px}
+.stock-table td small{display:block;color:var(--muted)}
+.stock-table tr:not(.group)+tr:not(.group)>*{border-top:1px solid var(--line)}
+.stock-table .group th{padding:16px 16px 4px;font-weight:700}
+.stock-table .group th::before{content:"";display:inline-block;width:5px;height:1em;border-radius:2px;background:var(--cat);margin-right:8px;vertical-align:-.12em}
+.stock-table .group td{text-align:left;padding:6px 16px}
+.stock-table .muted{color:var(--muted)}
+.order-now{color:var(--warn);font-weight:700}
+.stock-now b{display:inline-block;min-width:2.6em}
+.stock-bar{display:inline-block;position:relative;width:90px;height:10px;border-radius:2px;margin-right:8px;background:linear-gradient(var(--accent),var(--accent)) 0/var(--w) 100% no-repeat var(--sunk)}
+.is-order .stock-bar{background-image:linear-gradient(var(--warn),var(--warn))}
+.stock-bar::after{content:"";position:absolute;left:var(--m);top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+@media screen and (max-width:1050px){.stock-bar{display:none}}
+@media screen and (max-width:699px){
+  .stock-table,.stock-table tbody{display:block}
+  .stock-table thead{display:none}
+  .stock-table tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 14px 10px}
+  .stock-table tr.group{display:block;padding:14px 14px 0}
+  .stock-table .group th,.stock-table .group td{display:block;padding:0}
+  .stock-table tr:not(.group)+tr:not(.group){border-top:1px solid var(--line)}
+  .stock-table tr:not(.group)+tr:not(.group)>*{border:0}
+  .stock-table tbody tr:not(.group) th{grid-column:1/-1;padding:0}
+  .stock-table tr:not(.group) td{text-align:left;padding:0 4px 0 0;font-size:.9375rem}
+  .stock-table tr:not(.group) td::before{content:attr(data-label);display:block;font-size:.6875rem;line-height:1.2;min-height:2.4em;color:var(--muted)}
+  .stock-table td small{font-size:.75rem;line-height:1.2}
+}
+@media print{
+  :root{color-scheme:light;--bg:#fff;--surface:#fff;--sunk:#e3e6e6;--ink:#000;--muted:#444;--line:#bbb;--accent:#444;--warn:#000;--edge:rgba(0,0,0,.5)}
+  @page{size:A4 portrait;margin:12mm}
+  body{background:#fff;font-size:9.5pt}
+  .sidebar,.topbar,.bottom-nav,.toolbar,.app-toast,.selection-bar{display:none!important}
+  .app-shell,.main-shell{display:block}
+  main{padding:0;max-width:none}
+  .print-title{display:block}
+  h1.print-title{font-size:16pt;line-height:1.2}
+  p.print-title{margin:1mm 0 2mm;color:#444}
+  .stock-table{border-radius:0}
+  .stock-table thead{display:table-header-group}
+  .stock-table thead th{position:static;color:#000;font-size:8.5pt;font-weight:600;padding:1mm 1.5mm;border-bottom:1.5px solid #000}
+  .stock-table tbody th,.stock-table td{padding:.9mm 1.5mm;line-height:1.2}
+  .stock-table tbody th button{min-height:0;font-size:9.5pt}
+  .stock-table .group th{padding:2.5mm 1.5mm .8mm;break-after:avoid}
+  .stock-table tr{break-inside:avoid}
+  .stock-table td small,.stock-table th small{font-size:7.5pt}
+  .stock-bar,.dot{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stock-bar{width:18mm;height:2mm}
+  .note{font-size:8pt}
+}
