@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.4.4';
+const APP_VERSION='12.5.0';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -141,7 +141,7 @@ function confirmIfFilamentAlreadyOnSpool(filamentId,excludeSpoolId){
 }
 function totalStock(fid){return spoolStock(fid)+refillCount(fid)}
 function openOrdered(fid){return state.orders.filter(o=>o.status!=='Geleverd').reduce((a,o)=>a+(o.filamentId===fid?Math.max(0,o.quantity-o.received):0),0)}
-function toOrder(f){const total=totalStock(f.id);if(total>=Number(f.min))return 0;return Math.max(0,Math.ceil(Number(f.target)-total-openOrdered(f.id)))}
+function toOrder(f){if(f.unavailable)return 0;const total=totalStock(f.id);if(total>=Number(f.min))return 0;return Math.max(0,Math.ceil(Number(f.target)-total-openOrdered(f.id)))}
 function log(message,filamentId=null){state.history.push({id:uid(),date:new Date().toISOString(),message,filamentId})}
 function recordRollUsage(spool,source='100% ingesteld',refillNumber=''){
   if(!spool)return;
@@ -314,6 +314,7 @@ function openFilament(id=null,start={}){
   fCategory.value=f?.category||start.category||'PLA';fType.value=f?.type||start.type||'';fColor.value=f?.color||'';fBrand.value=f?.brand||'Bambu Lab';fSupplier.value=f?.supplier||'Bambu Lab';
   ensureOption(fMinimum,f?.min??1);ensureOption(fTarget,f?.target??2);fSupplierRef.value=f?.supplierRef||'';
   hexIsAuto=!f?.hex;fHex.value=toHex(colorCss(f||{color:''}));
+  fUnavailable.checked=!!f?.unavailable;
   deleteFilamentBtn.hidden=!f;
   filamentDialog.showModal();
 }
@@ -326,14 +327,25 @@ filamentForm.onsubmit=e=>{
   e.preventDefault();
   const o={...filament(editFilamentId),id:editFilamentId||uid(),category:fCategory.value.trim(),type:fType.value.trim(),color:fColor.value.trim(),brand:fBrand.value.trim(),supplier:fSupplier.value.trim(),min:Number(fMinimum.value),target:Number(fTarget.value),supplierRef:fSupplierRef.value.trim()};
   if(hexIsAuto)delete o.hex;else o.hex=fHex.value;
+  const wasUnavailable=!!filament(editFilamentId)?.unavailable;
+  if(fUnavailable.checked)o.unavailable=true;else delete o.unavailable;
   if(!o.category||!o.type||!o.color||!o.brand)return alert('Vul materiaal, type, kleur en merk in.');
   const twin=state.catalog.find(f=>f.id!==o.id&&['category','type','color','brand','supplier','supplierRef'].every(k=>String(f[k]||'').trim().toLowerCase()===String(o[k]||'').toLowerCase()));
   if(twin&&!confirm(`${label(twin)} staat al in de catalogus.\n\nToch nog een keer opslaan?`))return;
-  if(o.target<o.min&&!confirm(`Je vult aan tot ${num(o.target)}, maar bestelt al bij minder dan ${num(o.min)}. Dan blijft dit filament op de bestellijst staan.\n\nToch opslaan?`))return;
+  if(!o.unavailable&&o.target<o.min&&!confirm(`Je vult aan tot ${num(o.target)}, maar bestelt al bij minder dan ${num(o.min)}. Dan blijft dit filament op de bestellijst staan.\n\nToch opslaan?`))return;
   pushUnique(state.libraries.categories,o.category);pushUnique(state.libraries.colors,o.color);pushUnique(state.libraries.brands,o.brand);pushUnique(state.libraries.suppliers,o.supplier);
   pushUnique(state.libraries.types[o.category]??=[],o.type);
   state.catalog=editFilamentId?state.catalog.map(f=>f.id===o.id?o:f):[...state.catalog,o];
   log(`${label(o)} ${editFilamentId?'gewijzigd':'aangemaakt'}`,o.id);
+  if(editFilamentId&&!!o.unavailable!==wasUnavailable){
+    const what=o.unavailable?'niet meer te koop':'opnieuw te koop';
+    log(`${label(o)} staat als ${what}`,o.id);
+    // Vaak geldt dit voor een heel type tegelijk.
+    const others=state.catalog.filter(f=>f.id!==o.id&&f.category===o.category&&f.type===o.type&&!!f.unavailable===wasUnavailable);
+    if(others.length&&confirm(`Geldt dit ook voor ${others.length===1?'het andere filament':`de andere ${others.length} filamenten`} van ${o.category} ${o.type}?\n\n${others.map(f=>f.color).join(', ')}\n\nOK: allemaal ${what}.\nAnnuleer: alleen ${o.color}.`)){
+      others.forEach(f=>{if(o.unavailable)f.unavailable=true;else delete f.unavailable;log(`${label(f)} staat als ${what}`,f.id)});
+    }
+  }
   filamentDialog.close();save();
   if(pickerWaitingForNew){const el=pickerWaitingForNew;pickerWaitingForNew=null;fillFilamentSelect(el,o.id);el.onchange?.()}
 };
@@ -509,6 +521,7 @@ function renderDashboard(){
     const f=filament(s.filamentId),rf=refillCount(s.filamentId),onWay=openOrdered(s.filamentId);
     const btn=rf?`<button type="button" data-action="link-refill" data-id="${esc(s.id)}">Refill koppelen</button>`:onWay?'':`<button type="button" data-action="order" data-id="${esc(s.filamentId)}" data-qty="${Math.max(1,toOrder(f||{})||1)}">Bestellen</button>`;
     if(rf&&Number(s.level)>0)return; // refill ligt klaar en spoel is nog niet leeg: niets te doen
+    if(f?.unavailable&&!rf&&!onWay)return; // niet meer te koop en geen refill: er is niets te doen
     actions.push(`<div class="attention"><button type="button" class="plain" data-action="spool-card" data-id="${esc(s.id)}">${spoolSvg(f,s.level)}<span><strong>${esc(s.number)} ${Number(s.level)?`${s.level}%`:'leeg'}</strong><small>${filamentLabelHtml(f)}</small><small>${rf?`${plural(rf,'refill ligt','refills liggen')} klaar`:onWay?`${onWay} onderweg`:'Geen refill'}</small></span></button>${btn}</div>`);
   });
   $('attentionList').innerHTML=actions.join('')||empty('Geen lege of bijna lege spoelen die aandacht vragen.');
@@ -587,6 +600,7 @@ refillScreenSearch.oninput=refillScreenSort.onchange=renderRefillScreen;
 /* ---------- bestellen ---------- */
 const isOpen=o=>o.status!=='Geleverd'&&Number(o.received)<Number(o.quantity);
 let pendingManualId=null;
+const orderAnyway=f=>!f?.unavailable||confirm(`${label(f)} staat als niet meer te koop.\n\nToch toevoegen?`);
 function openOrder(fid,qty=1,entry=null){
   if(!state.catalog.length)return alert('Maak eerst een filament aan in de catalogus.');
   pendingManualId=entry;fillFilamentSelect(oFilament,fid||'');
@@ -597,7 +611,7 @@ newOrderBtn.onclick=()=>openOrder();
 oFilament.onchange=()=>oSupplier.value=filament(oFilament.value)?.supplier||'';
 orderForm.onsubmit=e=>{
   e.preventDefault();
-  if(pickerIncomplete(oFilament))return;
+  if(pickerIncomplete(oFilament)||!orderAnyway(filament(oFilament.value)))return;
   const quantity=Math.floor(Number(oQuantity.value));if(quantity<1)return;
   state.orders.push({id:uid(),date:new Date().toISOString(),filamentId:oFilament.value,quantity,received:0,supplier:oSupplier.value.trim(),status:'Besteld'});
   if(pendingManualId)state.manualOrderList=(state.manualOrderList||[]).filter(x=>x.id!==pendingManualId);
@@ -610,7 +624,7 @@ manualOrderAddBtn.onclick=()=>{
 };
 manualOrderForm.onsubmit=e=>{
   e.preventDefault();
-  if(pickerIncomplete(manualOrderFilament))return;
+  if(pickerIncomplete(manualOrderFilament)||!orderAnyway(filament(manualOrderFilament.value)))return;
   const filamentId=manualOrderFilament.value,quantity=Number(manualOrderQty.value),list=state.manualOrderList??=[];
   const old=list.find(x=>x.filamentId===filamentId);
   if(old)old.quantity=Number(old.quantity||0)+quantity;else list.push({id:uid(),filamentId,quantity});
@@ -662,7 +676,7 @@ function cancelOrder(id){
 function stockInfo(f){
   const stock=totalStock(f.id),min=Number(f.min)||0,target=Number(f.target)||0,incoming=openOrdered(f.id),now=toOrder(f);
   const manual=(state.manualOrderList||[]).filter(x=>x.filamentId===f.id).reduce((a,x)=>a+(Number(x.quantity)||0),0);
-  return {f,stock,min,target,incoming,now,manual,below:stock<min,never:min<=0,
+  return {f,stock,min,target,incoming,now,manual,below:stock<min,never:min<=0||!!f.unavailable,
     left:Math.max(0,Math.round((stock-min)*100)/100),
     // Verwachte bestelling op het moment dat de voorraad net onder het minimum komt.
     next:Math.max(0,Math.ceil(target-Math.max(0,min-.01)-incoming))};
@@ -678,13 +692,13 @@ function renderStockOverview(){
   const cell=(name,html,cls='')=>`<td class="${cls}" data-label="${name}">${html}</td>`;
   const row=x=>{
     const f=x.f,scale=Math.max(x.target,x.stock,.01);
-    const order=[x.now?`<strong class="order-now">Nu ${x.now}</strong>`:x.never?'<span class="muted">Nooit</span>':x.below?'<span class="muted">0</span>':x.next?`<span>${x.next}</span>`:'<span class="muted">0</span>',
+    const order=[x.now?`<strong class="order-now">Nu ${x.now}</strong>`:f.unavailable?'<span class="muted">Niet te koop</span>':x.never?'<span class="muted">Nooit</span>':x.below?'<span class="muted">0</span>':x.next?`<span>${x.next}</span>`:'<span class="muted">0</span>',
       x.manual?`<small>+ ${x.manual} zelf toegevoegd</small>`:'',x.incoming?`<small>${x.incoming} onderweg</small>`:''].join('');
     return `<tr class="${x.now||x.manual?'is-order':''}"><th scope="row"><button type="button" class="plain" data-action="open-filament" data-id="${esc(f.id)}">${colorDotHtml(f)}<span>${sort==='filament'?'':`<small>${esc(f.category)} ${esc(f.type)}</small>`}${esc(f.color)}</span></button></th>
-      ${cell('Voorraad',`<span class="stock-bar" style="--w:${(x.stock/scale*100).toFixed(1)}%;--m:${(Math.min(1,x.min/scale)*100).toFixed(1)}%"></span><b>${num(x.stock)}</b>`,'stock-now')}
-      ${cell('Gewenst',num(x.target))}
+      ${cell('Voorraad',`<span class="stock-bar${x.never?' no-limit':''}" style="--w:${(x.stock/scale*100).toFixed(1)}%;--m:${(Math.min(1,x.min/scale)*100).toFixed(1)}%"></span><b>${num(x.stock)}</b>`,'stock-now')}
+      ${cell('Gewenst',f.unavailable?'<span class="muted">–</span>':num(x.target))}
       ${cell('Nog te verbruiken',x.never?'<span class="muted">–</span>':x.below?'<span class="order-now">Onder limiet</span>':num(x.left))}
-      ${cell('Limiet',x.never?'<span class="muted">Geen</span>':num(x.min))}
+      ${cell('Limiet',f.unavailable?'<span class="muted">–</span>':x.never?'<span class="muted">Geen</span>':num(x.min))}
       ${cell('Wordt besteld',order)}</tr>`;
   };
   let body='',group='';
@@ -703,7 +717,7 @@ stockPrintBtn.onclick=()=>{renderStockOverview();window.print()};
 /* ---------- catalogus en filamentscherm ---------- */
 function renderCatalog(){
   const q=catalogSearch.value.trim();
-  $('catalogList').innerHTML=state.catalog.filter(f=>matchesSearch(searchText(f),q)).sort(byFilament).map(f=>{const sp=activeSpools().filter(s=>s.filamentId===f.id).length;return `<div class="row"><button type="button" class="plain row-open" data-action="open-filament" data-id="${esc(f.id)}">${spoolSvg(f,100)}<span class="row-main"><strong>${filamentLabelHtml(f)}</strong><small>${esc(f.brand)}${f.supplierRef?`, ref. ${esc(f.supplierRef)}`:''}</small><small>${plural(sp,'spoel','spoelen')}, ${plural(refillCount(f.id),'refill','refills')}, minimum ${num(f.min)}</small></span></button><div class="row-actions"><button type="button" data-action="edit-filament" data-id="${esc(f.id)}">Wijzigen</button></div></div>`}).join('')||empty(q?'Niets gevonden.':'Nog geen filamenten. Voeg je eerste toe.');
+  $('catalogList').innerHTML=state.catalog.filter(f=>matchesSearch(searchText(f),q)).sort(byFilament).map(f=>{const sp=activeSpools().filter(s=>s.filamentId===f.id).length;return `<div class="row"><button type="button" class="plain row-open" data-action="open-filament" data-id="${esc(f.id)}">${spoolSvg(f,100)}<span class="row-main"><strong>${filamentLabelHtml(f)}</strong><small>${esc(f.brand)}${f.supplierRef?`, ref. ${esc(f.supplierRef)}`:''}</small><small>${plural(sp,'spoel','spoelen')}, ${plural(refillCount(f.id),'refill','refills')}${f.unavailable?'':`, minimum ${num(f.min)}`}</small>${f.unavailable?'<small class="tag">Niet meer te koop</small>':''}</span></button><div class="row-actions"><button type="button" data-action="edit-filament" data-id="${esc(f.id)}">Wijzigen</button></div></div>`}).join('')||empty(q?'Niets gevonden.':'Nog geen filamenten. Voeg je eerste toe.');
 }
 catalogSearch.oninput=renderCatalog;
 function openDetail(id){
@@ -714,9 +728,9 @@ function openDetail(id){
 function renderDetail(){
   const f=filament(detailId);if(!f){if(currentView==='detail')setView(previousView);return}
   const spools=state.spools.filter(s=>s.filamentId===f.id).sort(byNumber),refills=state.refills.filter(r=>r.filamentId===f.id).sort(byNumber),used=(state.rollUsage||[]).filter(u=>u.filamentId===f.id).length;
-  $('detailContent').innerHTML=`<div class="panel"><div class="card-head">${spoolSvg(f,100)}<div><h2>${filamentLabelHtml(f)}</h2><p class="note">${esc(f.brand)}${supplierLine(f.supplier===f.brand?{...f,supplier:''}:f).replace(/^(?=.)/,', ')}</p></div></div>
-    <dl class="facts"><div><dt>Op voorraad</dt><dd>${num(totalStock(f.id))} rollen</dd></div><div><dt>Bestellen onder</dt><dd>${num(f.min)}</dd></div><div><dt>Aanvullen tot</dt><dd>${num(f.target)}</dd></div><div><dt>Onderweg</dt><dd>${openOrdered(f.id)}</dd></div><div><dt>Verbruikt</dt><dd>${plural(used,'rol','rollen')}</dd></div></dl>
-    <div class="button-row"><button type="button" data-action="edit-filament" data-id="${esc(f.id)}">Wijzigen</button><button type="button" data-action="order" data-id="${esc(f.id)}" data-qty="1">Bestellen</button></div></div>
+  $('detailContent').innerHTML=`<div class="panel"><div class="card-head">${spoolSvg(f,100)}<div><h2>${filamentLabelHtml(f)}</h2><p class="note">${esc(f.brand)}${supplierLine(f.supplier===f.brand?{...f,supplier:''}:f).replace(/^(?=.)/,', ')}</p>${f.unavailable?'<small class="tag">Niet meer te koop</small>':''}</div></div>
+    <dl class="facts"><div><dt>Op voorraad</dt><dd>${num(totalStock(f.id))} rollen</dd></div>${f.unavailable?'':`<div><dt>Bestellen onder</dt><dd>${num(f.min)}</dd></div><div><dt>Aanvullen tot</dt><dd>${num(f.target)}</dd></div>`}<div><dt>Onderweg</dt><dd>${openOrdered(f.id)}</dd></div><div><dt>Verbruikt</dt><dd>${plural(used,'rol','rollen')}</dd></div></dl>
+    <div class="button-row"><button type="button" data-action="edit-filament" data-id="${esc(f.id)}">Wijzigen</button>${f.unavailable?'':`<button type="button" data-action="order" data-id="${esc(f.id)}" data-qty="1">Bestellen</button>`}</div></div>
     <div class="stock-group flat"><h2>Spoelen</h2>${spools.map(s=>stockRow(s,'spoel')).join('')||empty('Geen spoelen met dit filament.')}</div>
     <div class="stock-group flat"><h2>Refills</h2>${refills.map(r=>stockRow(r,'refill')).join('')||empty('Geen refills met dit filament.')}</div>`;
 }
@@ -740,7 +754,7 @@ function renderSwap(){
     const f=filament(spool.filamentId);
     smartRefillList.innerHTML=`<div class="swap-spool">${spoolSvg(f,spool.level)}<div><strong>${esc(spool.number)}</strong><p>${filamentLabelHtml(f)}, ${Number(spool.level)||0}%</p></div></div>`+
       (refills.length?`<h3>${refills.length===1?'Neem deze refill':'Welke refill neem je?'}</h3><div class="swap-refills">${refills.map(r=>`<label class="smart-refill-choice"><input type="radio" name="smartRefillOption" value="${esc(r.id)}" ${r.id===swapRefillId?'checked':''}><strong>${esc(r.number)}</strong></label>`).join('')}</div>`
-        :`<p class="note">Je hebt geen refill van dit filament.</p><button type="button" data-action="order" data-id="${esc(spool.filamentId)}" data-qty="1">Bestellen</button>`);
+        :`<p class="note">Je hebt geen refill van dit filament.${f?.unavailable?' Het is ook niet meer te koop.':''}</p>${f?.unavailable?'':`<button type="button" data-action="order" data-id="${esc(spool.filamentId)}" data-qty="1">Bestellen</button>`}`);
   }
   quickFillBtn.hidden=!refills.length;
   quickFillBtn.disabled=!swapRefillId;

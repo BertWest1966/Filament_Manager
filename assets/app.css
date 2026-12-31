@@ -378,3 +378,5 @@ h3+.refill-block{border-top:0}
 .stock-group:not(.flat)>h3{position:sticky;top:calc(48px + env(safe-area-inset-top));z-index:5;display:flex;align-items:center;justify-content:space-between;margin:0 -14px;padding:9px 14px;background:var(--sunk);background:color-mix(in srgb,var(--cat) 16%,var(--surface));color:var(--ink);font-size:1rem;font-weight:700}
 .stock-group:not(.flat)>h3:not(h2+h3){margin-top:14px}
 .stock-group:not(.flat)>h3 small{font-weight:400;color:var(--muted)}
+
+.stock-bar.no-limit::after{display:none}
