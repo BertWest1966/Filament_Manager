@@ -347,3 +347,6 @@ body:has(.view.active>.selection-bar:not([hidden])) .app-toast{bottom:calc(190px
   .stock-bar{width:18mm;height:2mm}
   .note{font-size:8pt}
 }
+
+.swap-actions button{flex:1 1 0}
+.swap-actions:not(:has(button:not([hidden]))){display:none}

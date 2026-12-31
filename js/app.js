@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.4.0';
+const APP_VERSION='12.4.1';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -172,6 +172,7 @@ function usageCountBetween(start,end){
 /* ---------- navigatie ---------- */
 const TITLES={dashboard:'Dashboard',spoelen:'Spoelen',refills:'Refills',scannen:'Wisselen',bestellijst:'Bestellijst',bestellingen:'Onderweg',voorraad:'Voorraad',statistiek:'Statistiek',logboek:'Logboek',catalogus:'Catalogus',bibliotheken:'Bibliotheek',meer:'Instellingen',detail:'Filament'};
 function setView(view){
+  if(view!=='scannen')swapReturnView='';
   currentView=view;
   if(view!=='detail')detailId=null;
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===view));
@@ -703,7 +704,7 @@ backFromDetail.onclick=()=>setView(previousView);
 
 /* ---------- wisselen: refill op een spoel zetten ---------- */
 let qrScanner=null,scanBusy=false,scanContext=null,scanSession=0;
-let swapSpoolId='',swapRefillId='';
+let swapSpoolId='',swapRefillId='',swapReturnView='';
 const refillsFor=spool=>state.refills.filter(r=>r.filamentId===spool.filamentId).sort(byNumber);
 function renderSwap(){
   const spools=activeSpools().sort(byNumber),spool=spools.find(s=>s.id===swapSpoolId);
@@ -723,20 +724,30 @@ function renderSwap(){
   }
   quickFillBtn.hidden=!refills.length;
   quickFillBtn.disabled=!swapRefillId;
+  swapCancelBtn.hidden=!spool;
 }
 quickFillSpoolSelect.onchange=()=>{swapSpoolId=quickFillSpoolSelect.value;swapRefillId='';renderSwap()};
 smartRefillList.onchange=e=>{if(e.target.name==='smartRefillOption'){swapRefillId=e.target.value;quickFillBtn.disabled=false}};
 function startSwap(id){
   if($('spoolCardDialog').open)$('spoolCardDialog').close();
   swapSpoolId=id;swapRefillId='';
+  swapReturnView=currentView==='scannen'?'':currentView;
   setView('scannen');renderSwap();
 }
+// Keuze wissen; kwam je van een ander scherm, dan ga je daar weer naartoe.
+swapCancelBtn.onclick=()=>{
+  const back=swapReturnView;
+  swapSpoolId=swapRefillId=swapReturnView='';
+  renderSwap();
+  if(back==='detail'&&detailId===null)return setView('dashboard');
+  if(back)setView(back);
+};
 quickFillBtn.onclick=()=>{
   const s=state.spools.find(x=>x.id===swapSpoolId),r=state.refills.find(x=>x.id===swapRefillId);
   if(!s||!r||s.filamentId!==r.filamentId)return renderSwap();
   if(!confirmIfFilamentAlreadyOnSpool(r.filamentId,s.id))return;
   if(Number(s.level)>0&&!confirm(`${s.number} staat nog op ${Number(s.level)}%. Toch ${r.number} erop zetten?`))return;
-  swapSpoolId=swapRefillId='';
+  swapSpoolId=swapRefillId=swapReturnView='';
   withUndo(`${r.number} zit nu op spoel ${s.number}.`,()=>{
     s.level=100;
     recordRollUsage(s,'Refill gekoppeld',r.number);
