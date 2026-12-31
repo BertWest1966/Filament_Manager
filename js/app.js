@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.4.2';
+const APP_VERSION='12.4.3';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -222,7 +222,17 @@ document.addEventListener('change',e=>{
   const l=e.target.closest('[data-level-for]');
   if(l)setSpoolLevel(l.dataset.levelFor,l.value);
   const c=e.target.closest('.label-select');
-  if(c){selectedLabels[c.dataset.kind][c.checked?'add':'delete'](c.dataset.id);renderSelectionBar(c.dataset.kind)}
+  if(c){
+    selectedLabels[c.dataset.kind][c.checked?'add':'delete'](c.dataset.id);renderSelectionBar(c.dataset.kind);
+    const block=c.closest('.refill-block'),all=block?.querySelector('.group-select');
+    if(all)all.checked=[...block.querySelectorAll('.label-select')].every(x=>x.checked);
+  }
+  const g=e.target.closest('.group-select');
+  if(g){
+    g.dataset.ids.split(' ').forEach(id=>selectedLabels.refill[g.checked?'add':'delete'](id));
+    g.closest('.refill-block').querySelectorAll('.label-select').forEach(x=>x.checked=g.checked);
+    renderSelectionBar('refill');
+  }
 });
 
 /* ---------- filament ---------- */
@@ -528,6 +538,16 @@ function stockRow(x,kind,withCategory){
     ${spool?levelSelect(x):''}
     <button type="button" class="stock-edit" data-action="${spool?'edit-spool':'edit-refill'}" data-id="${esc(x.id)}" aria-label="${esc(x.number)} wijzigen">Wijzigen</button></div>`;
 }
+// Refills van hetzelfde filament samen: één blok met het aantal en daaronder de nummers.
+function refillBlocks(items){
+  const blocks=new Map();
+  items.forEach(x=>blocks.has(x.filamentId)?blocks.get(x.filamentId).push(x):blocks.set(x.filamentId,[x]));
+  return [...blocks.values()].map(xs=>{
+    const f=filament(xs[0].filamentId),ids=xs.map(x=>x.id),all=ids.every(id=>selectedLabels.refill.has(id));
+    return `<div class="refill-block"><div class="refill-head"><button type="button" class="plain" data-action="open-filament" data-id="${esc(f?.id||'')}">${spoolSvg(f,100)}<span><strong>${esc(f?.color||'Onbekend')}</strong><small>${plural(xs.length,'refill','refills')}</small></span></button>${xs.length>1?`<label class="refill-all"><input type="checkbox" class="group-select" data-ids="${esc(ids.join(' '))}" ${all?'checked':''}>Alle</label>`:''}</div>
+      <div class="refill-numbers">${xs.map(x=>`<span class="refill-chip"><input class="label-select" type="checkbox" data-kind="refill" data-id="${esc(x.id)}" ${selectedLabels.refill.has(x.id)?'checked':''} aria-label="Sticker van ${esc(x.number)} selecteren"><button type="button" class="plain" data-action="edit-refill" data-id="${esc(x.id)}" title="${esc(x.number)} wijzigen">${esc(x.number)}</button></span>`).join('')}</div></div>`;
+  }).join('');
+}
 function stockListHtml(items,kind,query,sort){
   const words=kind==='spoel'?['spoel','spoelen']:['refill','refills'];
   const list=items.filter(x=>matchesSearch(`${x.number} ${searchText(filament(x.filamentId))}`,query));
@@ -537,7 +557,7 @@ function stockListHtml(items,kind,query,sort){
   list.sort((a,b)=>byFilament(filament(a.filamentId),filament(b.filamentId))||byNumber(a,b)).forEach(x=>{const f=filament(x.filamentId);((groups[f?.category||'Onbekend']??={})[f?.type||'']??=[]).push(x)});
   return Object.entries(groups).map(([c,types])=>{
     const key=`${kind}|${c}`,closed=!query&&collapsed.has(key),n=Object.values(types).flat().length;
-    return `<section class="stock-group" style="--cat:${categoryColor(c)}"><h2><button type="button" class="plain" data-action="toggle-group" data-key="${esc(key)}" aria-expanded="${!closed}"><span>${esc(c)}</span><small>${plural(n,...words)}</small></button></h2>${closed?'':Object.entries(types).map(([t,xs])=>`<h3>${esc(t)}</h3>${xs.map(x=>stockRow(x,kind)).join('')}`).join('')}</section>`;
+    return `<section class="stock-group" style="--cat:${categoryColor(c)}"><h2><button type="button" class="plain" data-action="toggle-group" data-key="${esc(key)}" aria-expanded="${!closed}"><span>${esc(c)}</span><small>${plural(n,...words)}</small></button></h2>${closed?'':Object.entries(types).map(([t,xs])=>`<h3>${esc(t)}</h3>${kind==='refill'?refillBlocks(xs):xs.map(x=>stockRow(x,kind)).join('')}`).join('')}</section>`;
   }).join('');
 }
 function renderSpoolScreen(){

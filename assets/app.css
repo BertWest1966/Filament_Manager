@@ -352,3 +352,17 @@ body:has(.view.active>.selection-bar:not([hidden])) .app-toast{bottom:calc(190px
 .swap-actions:not(:has(button:not([hidden]))){display:none}
 /* stickers op maat */
 .scale-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:12px 0 8px}
+
+/* refills per filament */
+.refill-block{padding:8px 0 12px;border-top:1px solid var(--line)}
+h3+.refill-block{border-top:0}
+.refill-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.refill-head .plain{flex:1;gap:12px;min-height:48px;min-width:0}
+.refill-head strong,.refill-head small{display:block;line-height:1.25}
+.refill-head small{color:var(--muted)}
+.refill-all{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:400;color:var(--muted)}
+.refill-numbers{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 0 56px}
+.refill-chip{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r);padding-left:11px}
+.refill-chip:has(:checked){border-color:var(--accent);background:var(--accent-soft)}
+.refill-chip .plain{min-height:42px;padding:0 13px 0 10px;font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:599px){.refill-numbers{margin-left:0}}
