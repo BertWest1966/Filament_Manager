@@ -236,7 +236,7 @@ function setFirebaseUserUI(user){
 async function initFirebaseSync(){
   setFirebaseStatus('Synchronisatie starten…','busy','Starten…');
   let m;
-  try{m=await import('./vendor/firebase.js?v=12.4.1')}
+  try{m=await import('./vendor/firebase.js?v=12.4.2')}
   catch(e){console.error(e);return setFirebaseStatus('De synchronisatie kon niet starten. Alles wordt op dit toestel bewaard. Herlaad de app om opnieuw te proberen.','error','Niet gestart')}
   const app=m.initializeApp(FIREBASE_CONFIG),auth=m.getAuth(app);
   Object.assign(firebaseSync,{modules:m,auth,db:m.getDatabase(app)});

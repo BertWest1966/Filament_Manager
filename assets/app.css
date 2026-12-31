@@ -350,3 +350,5 @@ body:has(.view.active>.selection-bar:not([hidden])) .app-toast{bottom:calc(190px
 
 .swap-actions button{flex:1 1 0}
 .swap-actions:not(:has(button:not([hidden]))){display:none}
+/* stickers op maat */
+.scale-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:12px 0 8px}
