@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.3.0';
+const APP_VERSION='12.4.0';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -170,7 +170,7 @@ function usageCountBetween(start,end){
 }
 
 /* ---------- navigatie ---------- */
-const TITLES={dashboard:'Dashboard',spoelen:'Spoelen',refills:'Refills',scannen:'Scannen',bestellijst:'Bestellijst',bestellingen:'Onderweg',voorraad:'Voorraad',statistiek:'Statistiek',logboek:'Logboek',catalogus:'Catalogus',bibliotheken:'Bibliotheek',meer:'Instellingen',detail:'Filament'};
+const TITLES={dashboard:'Dashboard',spoelen:'Spoelen',refills:'Refills',scannen:'Wisselen',bestellijst:'Bestellijst',bestellingen:'Onderweg',voorraad:'Voorraad',statistiek:'Statistiek',logboek:'Logboek',catalogus:'Catalogus',bibliotheken:'Bibliotheek',meer:'Instellingen',detail:'Filament'};
 function setView(view){
   currentView=view;
   if(view!=='detail')detailId=null;
@@ -193,13 +193,14 @@ const ACTIONS={
   'open-filament':id=>{$('spoolCardDialog').close();openDetail(id)},
   'new-spool-for':id=>{openSpool();fillFilamentSelect($('sFilament'),id)},
   'set-level':(id,el)=>{$('spoolCardDialog').close();setSpoolLevel(id,el.dataset.level)},
-  'link-refill':id=>startManualLink(id),
+  'link-refill':id=>startSwap(id),
   'spool-history':id=>{const s=state.spools.find(x=>x.id===id);$('spoolCardDialog').close();$('historySpool').value=s.number;$('logSearch').value='';setView('logboek');renderLog()},
   'print-one':(id,el)=>{const x=getStockItem(el.dataset.kind,id);if(x)openLabelPrintWindow([printableLabel({...x,kind:el.dataset.kind})])},
   'toggle-group':(id,el)=>toggleGroup(el.dataset.key),
   'clear-selection':(id,el)=>{selectedLabels[el.dataset.kind].clear();renderAll()},
   'print-selection':(id,el)=>printSelection(el.dataset.kind),
   'scan-level':()=>openScanDialog('level'),
+  'scan-swap':()=>openScanDialog('swap'),
   'order':(id,el)=>openOrder(id,Number(el.dataset.qty),el.dataset.entry||null),
   'remove-manual':id=>withUndo('Van de bestellijst gehaald.',()=>{state.manualOrderList=state.manualOrderList.filter(x=>x.id!==id)}),
   'receive':id=>openReceive(id),
@@ -553,7 +554,7 @@ function renderSelectionBar(kind){
   [...set].forEach(id=>{if(!getStockItem(kind,id))set.delete(id)});
   const bar=document.querySelector(`[data-selection-bar="${kind}"]`);
   bar.hidden=!set.size;
-  bar.querySelector('span').textContent=`${plural(set.size,'sticker','stickers')} geselecteerd${set.size>MAX_LABELS_PER_PRINT?`, ${Math.ceil(set.size/MAX_LABELS_PER_PRINT)} bladen`:''}`;
+  bar.querySelector('span').textContent=`${plural(set.size,'sticker','stickers')} geselecteerd${set.size>labelsPerSheet(kind)?`, ${Math.ceil(set.size/labelsPerSheet(kind))} bladen`:''}`;
 }
 function printSelection(kind){
   const items=[...selectedLabels[kind]].map(id=>getStockItem(kind,id)).filter(Boolean).sort(byNumber).map(x=>printableLabel({...x,kind}));
@@ -700,139 +701,49 @@ function renderDetail(){
 }
 backFromDetail.onclick=()=>setView(previousView);
 
-/* ---------- scannen en refill koppelen ---------- */
+/* ---------- wisselen: refill op een spoel zetten ---------- */
 let qrScanner=null,scanBusy=false,scanContext=null,scanSession=0;
-let refillLinkMode='scan',refillLinkSpoolNumber='',scanPairConfirmed=false,smartRefillSelected=false;
-function refreshManualSpoolOptions(){
-  if(!quickFillSpoolSelect)return;
-  const previous=quickFillSpoolSelect.value;
-  const options=state.spools
-    .filter(s=>(!s.status||s.status==='active')&&s.number)
-    .sort((a,b)=>String(a.number).localeCompare(String(b.number),'nl',{numeric:true}));
-  quickFillSpoolSelect.innerHTML='<option value="">Kies een spoel</option>'+
-    options.map(s=>{
-      const f=filament(s.filamentId);
-      const details=f?` ${label(f)}`:'';
-      return `<option value="${esc(s.number)}">${esc(s.number)}${esc(details)}, ${Number(s.level)||0}%</option>`;
-    }).join('');
-  if(options.some(s=>s.number===previous))quickFillSpoolSelect.value=previous;
-}
-
-function selectManualSpool(){
-  if(refillLinkMode!=='manual')return;
-  const spool=state.spools.find(s=>s.number===quickFillSpoolSelect.value && (!s.status||s.status==='active'));
-  quickFillSpool.value=spool?.number||'';
-  quickFillRefill.value='';
-  scanPairConfirmed=false;
+let swapSpoolId='',swapRefillId='';
+const refillsFor=spool=>state.refills.filter(r=>r.filamentId===spool.filamentId).sort(byNumber);
+function renderSwap(){
+  const spools=activeSpools().sort(byNumber),spool=spools.find(s=>s.id===swapSpoolId);
+  if(!spool)swapSpoolId='';
+  const option=s=>`<option value="${esc(s.id)}">${esc(s.number)} ${esc(label(filament(s.filamentId)))}, ${Number(s.level)||0}%</option>`;
+  const low=spools.filter(s=>Number(s.level)<=25),rest=spools.filter(s=>Number(s.level)>25);
+  quickFillSpoolSelect.innerHTML='<option value="">Kies een spoel</option>'+(low.length?`<optgroup label="Leeg of bijna leeg">${low.map(option).join('')}</optgroup>`:'')+(rest.length?`<optgroup label="Andere spoelen">${rest.map(option).join('')}</optgroup>`:'');
+  quickFillSpoolSelect.value=swapSpoolId;
+  const refills=spool?refillsFor(spool):[];
+  if(!refills.some(r=>r.id===swapRefillId))swapRefillId=refills.length===1?refills[0].id:'';
+  smartRefillPanel.hidden=!spool;
   if(spool){
-    displayMatchingRefills(spool);
-  }else{
-    clearSmartRefills();
-    quickFillBtn.disabled=true;
-    fillModeStatus.textContent='Kies de spoel waarop je een nieuwe refill zet.';
+    const f=filament(spool.filamentId);
+    smartRefillList.innerHTML=`<div class="swap-spool">${spoolSvg(f,spool.level)}<div><strong>${esc(spool.number)}</strong><p>${filamentLabelHtml(f)}, ${Number(spool.level)||0}%</p></div></div>`+
+      (refills.length?`<h3>${refills.length===1?'Neem deze refill':'Welke refill neem je?'}</h3><div class="swap-refills">${refills.map(r=>`<label class="smart-refill-choice"><input type="radio" name="smartRefillOption" value="${esc(r.id)}" ${r.id===swapRefillId?'checked':''}><strong>${esc(r.number)}</strong></label>`).join('')}</div>`
+        :`<p class="note">Je hebt geen refill van dit filament.</p><button type="button" data-action="order" data-id="${esc(spool.filamentId)}" data-qty="1">Bestellen</button>`);
   }
-  updateQuickFillFilamentInfo();
+  quickFillBtn.hidden=!refills.length;
+  quickFillBtn.disabled=!swapRefillId;
 }
-quickFillSpoolSelect.addEventListener('change',selectManualSpool);
-
-function displayMatchingRefills(spool){
-  smartRefillSelected=false;
-  quickFillRefill.value='';
-  updateQuickFillFilamentInfo();
-  confirmScannedPairBtn.classList.add('hidden');
-  quickFillBtn.disabled=true;
-  scanRefillAlternativeBtn.classList.toggle('hidden',refillLinkMode!=='scan');
-  smartRefillPanel.classList.remove('hidden');
-  const f=filament(spool.filamentId);
-  const eligible=state.refills.filter(r=>r.filamentId===spool.filamentId).sort((a,b)=>a.number.localeCompare(b.number,'nl',{numeric:true}));
-  const description=f?label(f):'Filament niet gevonden';
-  if(!eligible.length){
-    smartRefillList.innerHTML='<p class="note">Je hebt geen refill van precies dit filament.</p>';
-    fillModeStatus.textContent=`Voor ${spool.number} (${description}) is er geen passende refill.`;
-    return;
-  }
-  smartRefillList.innerHTML=`<p class="note">Welke refill zet je op <strong>${esc(spool.number)}</strong>?</p>`+
-    eligible.map(r=>`<label class="smart-refill-choice"><input type="radio" name="smartRefillOption" value="${esc(r.id)}"><span><strong>${esc(r.number)}</strong> ${esc(description)}</span></label>`).join('');
-  smartRefillList.querySelectorAll('input[name="smartRefillOption"]').forEach(input=>input.addEventListener('change',()=>{
-    const current=state.refills.find(r=>r.id===input.value && r.filamentId===spool.filamentId);
-    if(!current)return;
-    quickFillRefill.value=current.number;
-    updateQuickFillFilamentInfo();
-    smartRefillSelected=true;
-    scanPairConfirmed=true;
-    quickFillBtn.disabled=false;
-    fillModeStatus.textContent=`Spoel ${spool.number} en refill ${current.number} geselecteerd. Tik op Koppelen om te bevestigen.`;
-  }));
-  fillModeStatus.textContent=`Spoel ${spool.number} ${refillLinkMode==='manual'?'gekozen':'herkend'}. Kies hieronder een refill.`;
+quickFillSpoolSelect.onchange=()=>{swapSpoolId=quickFillSpoolSelect.value;swapRefillId='';renderSwap()};
+smartRefillList.onchange=e=>{if(e.target.name==='smartRefillOption'){swapRefillId=e.target.value;quickFillBtn.disabled=false}};
+function startSwap(id){
+  if($('spoolCardDialog').open)$('spoolCardDialog').close();
+  swapSpoolId=id;swapRefillId='';
+  setView('scannen');renderSwap();
 }
-
-function clearSmartRefills(){
-  smartRefillPanel.classList.add('hidden');
-  smartRefillList.innerHTML='';
-  scanRefillAlternativeBtn.classList.add('hidden');
-  smartRefillSelected=false;
-}
-scanRefillAlternativeBtn.onclick=async()=>{
-  if(!findSpoolByQr(quickFillSpool.value))return alert('Scan eerst een spoel.');
-  clearSmartRefills();
-  scanPairConfirmed=false;
-  quickFillBtn.disabled=true;
-  quickFillRefill.value='';
-  refillLinkSpoolNumber=quickFillSpool.value.trim().toUpperCase();
-  await openScanDialog('refill-link-refill');
+quickFillBtn.onclick=()=>{
+  const s=state.spools.find(x=>x.id===swapSpoolId),r=state.refills.find(x=>x.id===swapRefillId);
+  if(!s||!r||s.filamentId!==r.filamentId)return renderSwap();
+  if(!confirmIfFilamentAlreadyOnSpool(r.filamentId,s.id))return;
+  if(Number(s.level)>0&&!confirm(`${s.number} staat nog op ${Number(s.level)}%. Toch ${r.number} erop zetten?`))return;
+  swapSpoolId=swapRefillId='';
+  withUndo(`${r.number} zit nu op spoel ${s.number}.`,()=>{
+    s.level=100;
+    recordRollUsage(s,'Refill gekoppeld',r.number);
+    state.refills=state.refills.filter(x=>x.id!==r.id);
+    log(`Refill ${r.number} gekoppeld aan ${s.number}`,s.filamentId);
+  });
 };
-
-function setQuickFillInfo(el,item){
-  if(!el)return;
-  if(!item){
-    el.innerHTML='';
-    el.classList.add('hidden');
-    return;
-  }
-  const f=filament(item.filamentId);
-  if(!f){
-    el.textContent='Filamentgegevens ontbreken';
-    el.classList.remove('hidden');
-    return;
-  }
-  el.innerHTML=`<strong>${esc(f.category)} ${esc(f.type)}</strong> ${colorDotHtml(f)}${esc(f.color)}`;
-  el.classList.remove('hidden');
-}
-
-function updateQuickFillFilamentInfo(){
-  const spoolNumber=quickFillSpool.value.trim().toUpperCase();
-  const refillNumber=quickFillRefill.value.trim().toUpperCase();
-  const spool=state.spools.find(x=>String(x.number||'').trim().toUpperCase()===spoolNumber)||null;
-  const refill=state.refills.find(x=>String(x.number||'').trim().toUpperCase()===refillNumber)||null;
-  setQuickFillInfo(quickFillSpoolInfo,spool);
-  setQuickFillInfo(quickFillRefillInfo,refill);
-}
-
-function resetScanPairConfirmation(clearValues=false){
-  scanPairConfirmed=false;
-  clearSmartRefills();
-  confirmScannedPairBtn.classList.add('hidden');
-  rescanPairBtn.classList.add('hidden');
-  if(refillLinkMode==='scan') quickFillBtn.disabled=true;
-  if(clearValues){
-    quickFillSpool.value='';
-    quickFillRefill.value='';
-    refillLinkSpoolNumber='';
-  }
-  updateQuickFillFilamentInfo();
-}
-
-function showScanPairConfirmation(){
-  if(refillLinkMode!=='scan')return;
-  const spoolNumber=quickFillSpool.value.trim().toUpperCase();
-  const refillNumber=quickFillRefill.value.trim().toUpperCase();
-  if(!spoolNumber || !refillNumber)return;
-  scanPairConfirmed=false;
-  quickFillBtn.disabled=true;
-  confirmScannedPairBtn.classList.remove('hidden');
-  rescanPairBtn.classList.remove('hidden');
-  fillModeStatus.textContent=`Controleer de scan: spoel ${spoolNumber} + refill ${refillNumber}. Tik op Scan bevestigen als dit klopt.`;
-}
 function parseQrCode(value){
   const text=String(value||'').trim();
   const upper=text.toUpperCase();
@@ -856,7 +767,6 @@ function findRefillByQr(value){
 }
 async function openScanDialog(context){
   scanContext=context;scanBusy=false;
-  scanDialogTitle.textContent=context==='refill'?'Refill scannen':'Spoel scannen';
   scannerStatus.textContent='Camera openen…';
   scanDialog.showModal();
   const session=++scanSession;
@@ -866,7 +776,7 @@ async function openScanDialog(context){
     await scanner.start({facingMode:'environment'},{fps:10,aspectRatio:1,qrbox:(w,h)=>{const s=Math.floor(Math.min(w,h)*.72);return{width:s,height:s}}},handleScan,()=>{});
     if(session!==scanSession||!scanDialog.open){await scanner.stop().catch(()=>{});try{scanner.clear()}catch{}return} // intussen gesloten
     qrScanner=scanner;
-    scannerStatus.textContent=`Houd de QR-code van de ${context==='refill'?'refill':'spoel'} in het kader.`;
+    scannerStatus.textContent='Houd de QR-code van de spoel in het kader.';
   }catch(error){
     if(session===scanSession)scannerStatus.textContent='De camera kon niet openen. Geef in de instellingen van je toestel deze website toegang tot de camera.';
   }
@@ -881,144 +791,17 @@ scanCloseBtn.onclick=closeScanDialog;
 scanDialog.addEventListener('cancel',e=>{e.preventDefault();closeScanDialog()});
 async function handleScan(text){
   if(scanBusy)return;
-  const code=parseQrCode(text),wantRefill=scanContext==='refill',item=wantRefill?findRefillByQr(code):findSpoolByQr(code);
-  if(!item){
-    scannerStatus.textContent=wantRefill?(findSpoolByQr(code)?`${code} is een spoel. Scan de sticker van de refill.`:`Refill ${code} staat niet in de voorraad.`):(findRefillByQr(code)?`${code} is een refill. Scan de sticker van de spoel.`:`Spoel ${code} is niet bekend.`);
+  const code=parseQrCode(text),spool=findSpoolByQr(code);
+  if(!spool||scanContext==='swap'&&spool.status==='inactive'){
+    scannerStatus.textContent=spool?`${code} is buiten gebruik.`:findRefillByQr(code)?`${code} is een refill. Scan de sticker van de spoel.`:`Spoel ${code} is niet bekend.`;
     return;
   }
   scanBusy=true;
   if(navigator.vibrate)navigator.vibrate(40);
   await closeScanDialog();
-  if(scanContext==='level')return openSpoolCard(item.id);
-  if(wantRefill){
-    quickFillSpool.value=refillLinkSpoolNumber;quickFillRefill.value=item.number;
-    updateQuickFillFilamentInfo();showScanPairConfirmation();
-    return;
-  }
-  quickFillSpool.value=refillLinkSpoolNumber=item.number;
-  displayMatchingRefills(item);
-}
-function startManualLink(id){
-  const s=state.spools.find(x=>x.id===id);if(!s)return;
-  if($('spoolCardDialog').open)$('spoolCardDialog').close();
-  setView('scannen');setRefillLinkMode('manual');
-  quickFillSpoolSelect.value=s.number;selectManualSpool();
-  smartRefillPanel.scrollIntoView({block:'center'});
+  scanContext==='swap'?startSwap(spool.id):openSpoolCard(spool.id);
 }
 dashboardScanSpoolBtn.onclick=()=>openScanDialog('level');
-quickFillSpool.addEventListener('input',updateQuickFillFilamentInfo);
-quickFillSpool.addEventListener('change',updateQuickFillFilamentInfo);
-quickFillRefill.addEventListener('input',()=>{
-  updateQuickFillFilamentInfo();
-  // Een handmatig ingevoerd refillnummer overschrijft een eerdere radiokeuze.
-  if(refillLinkMode==='manual'){
-    smartRefillSelected=false;
-    smartRefillList.querySelectorAll('input[name="smartRefillOption"]').forEach(r=>r.checked=false);
-    quickFillBtn.disabled=!quickFillSpool.value.trim()||!quickFillRefill.value.trim();
-  }
-});
-quickFillRefill.addEventListener('change',()=>{
-  updateQuickFillFilamentInfo();
-  if(refillLinkMode==='scan') showScanPairConfirmation();
-});
-
-confirmScannedPairBtn.onclick=()=>{
-  const spoolNumber=quickFillSpool.value.trim().toUpperCase();
-  const refillNumber=quickFillRefill.value.trim().toUpperCase();
-  if(!spoolNumber || !refillNumber){
-    fillModeStatus.textContent='Scan eerst een spoel en een refill.';
-    return;
-  }
-  scanPairConfirmed=true;
-  confirmScannedPairBtn.classList.add('hidden');
-  rescanPairBtn.classList.remove('hidden');
-  quickFillBtn.disabled=false;
-  fillModeStatus.textContent=`Scan bevestigd: spoel ${spoolNumber} + refill ${refillNumber}. Tik nu op Koppelen.`;
-};
-
-rescanPairBtn.onclick=async()=>{
-  resetScanPairConfirmation(true);
-  fillModeStatus.textContent='Nieuwe scan: scan eerst de QR-code van de te wisselen spoel.';
-  await openScanDialog('spool');
-};
-
-function setRefillLinkMode(mode){
-  refillLinkMode=mode;
-  fillManualModeBtn.classList.toggle('active',mode==='manual');
-  fillScanModeBtn.classList.toggle('active',mode==='scan');
-  fillStartScanBtn.classList.toggle('hidden',mode!=='scan');
-  quickFillSpool.classList.toggle('hidden',mode==='manual');
-  quickFillSpoolSelect.classList.toggle('hidden',mode!=='manual');
-  quickFillSpool.readOnly=mode==='scan';
-  quickFillRefill.readOnly=mode==='scan';
-  clearSmartRefills();
-  scanPairConfirmed=false;
-  confirmScannedPairBtn.classList.add('hidden');
-  rescanPairBtn.classList.add('hidden');
-  quickFillBtn.disabled=true;
-  if(mode==='manual'){
-    refreshManualSpoolOptions();
-    const current=state.spools.find(s=>s.number===quickFillSpool.value && (!s.status||s.status==='active'));
-    quickFillSpoolSelect.value=current?.number||'';
-    selectManualSpool();
-  }else{
-    quickFillSpoolSelect.value='';
-    quickFillSpool.value='';
-    quickFillRefill.value='';
-    refillLinkSpoolNumber='';
-    updateQuickFillFilamentInfo();
-    fillModeStatus.textContent='Scan de spoel. Daarna kies je een passende refill.';
-  }
-}
-fillManualModeBtn.onclick=()=>setRefillLinkMode('manual');
-fillScanModeBtn.onclick=()=>setRefillLinkMode('scan');
-// v11.1.7: slimme spoelscan blijft standaard; manueel biedt een gesorteerde spoelkeuze.
-setRefillLinkMode('scan');
-fillStartScanBtn.onclick=async()=>{
-  quickFillSpool.value='';
-  quickFillRefill.value='';
-  refillLinkSpoolNumber='';
-  resetScanPairConfirmation(false);
-  updateQuickFillFilamentInfo();
-  fillModeStatus.textContent='Scan eerst de QR-code van de te wisselen spoel.';
-  await openScanDialog('spool');
-};
-
-quickFillBtn.onclick=()=>{
-  if(refillLinkMode==='scan' && !scanPairConfirmed){
-    alert('Selecteer eerst een passende refill of bevestig de spoel- en refillscan.');
-    return;
-  }
-  const s=state.spools.find(x=>x.number===quickFillSpool.value.trim().toUpperCase());
-  const r=state.refills.find(x=>x.number===quickFillRefill.value.trim().toUpperCase());
-  if(!s||!r)return alert('Spoel of refill niet gevonden.');
-  const spoolFilament=filament(s.filamentId);
-  const refillFilament=filament(r.filamentId);
-  if(!spoolFilament||!refillFilament)return alert('Filamentgegevens van spoel of refill ontbreken.');
-  if(s.filamentId!==r.filamentId){
-    alert(`Deze refill past niet.\n\n${s.number}: ${label(spoolFilament)}\n${r.number}: ${label(refillFilament)}\n\nWil je echt een ander filament op deze spoel, wijzig dan eerst het filament van de spoel.`);
-    return;
-  }
-  if(!confirmIfFilamentAlreadyOnSpool(r.filamentId,s.id))return;
-  if(Number(s.level)>0&&!confirm(`${s.number} staat nog op ${Number(s.level)}%. Toch ${r.number} erop zetten?`))return;
-  withUndo(`${r.number} zit nu op spoel ${s.number}.`,()=>{
-    s.level=100;
-    recordRollUsage(s,'Refill gekoppeld',r.number);
-    state.refills=state.refills.filter(x=>x.id!==r.id);
-    log(`Refill ${r.number} gekoppeld aan ${s.number}`,s.filamentId);
-  });
-  quickFillSpool.value='';
-  quickFillRefill.value='';
-  quickFillSpoolSelect.value='';
-  updateQuickFillFilamentInfo();
-  scanPairConfirmed=false;
-  clearSmartRefills();
-  confirmScannedPairBtn.classList.add('hidden');
-  rescanPairBtn.classList.add('hidden');
-  quickFillBtn.disabled=true;
-  fillModeStatus.textContent=refillLinkMode==='scan'?'Klaar. Scan een volgende spoel.':'Klaar. Kies een volgende spoel.';
-}
-
 /* ---------- bibliotheek ---------- */
 const LIBRARY_FIELD={categories:'category',types:'type',colors:'color',brands:'brand',suppliers:'supplier'};
 let editingLibraryCategory=null;
@@ -1270,9 +1053,18 @@ function qrSvg(kind,number){
   for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
   return `<svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges"><path d="${d}" fill="#000"/></svg>`;
 }
+const isRefillLabel=i=>String(i.kind).toLowerCase()==='refill';
 function labelHtml(i){
+  if(isRefillLabel(i))return `<div class="label refill-label">
+    <div class="number">${esc(i.number)}</div>
+    <div class="divider"></div>
+    <div class="swatch" style="background:${esc(i.css)}"></div>
+    <div class="material">${esc(i.category===i.type?i.type:`${i.category} ${i.type}`)}</div>
+    <div class="color">${esc(i.color)}</div>
+    <div class="ref">${i.reference?`Ref. ${esc(i.reference)}`:''}</div>
+  </div>`;
   const inkColor=categoryColor(i.category);
-  return `<div class="label ${String(i.kind).toLowerCase()==='refill'?'refill-label':''}">
+  return `<div class="label spool-label">
     ${qrSvg(i.kind,i.number)}
     <div class="number">${esc(i.number)}</div>
     <div class="divider"></div>
@@ -1280,13 +1072,12 @@ function labelHtml(i){
     <div class="line" style="color:${inkColor}">${esc(i.color)}</div>
     <div class="line" style="color:${inkColor}">${esc(i.supplier)}</div>
     <div class="small" style="color:${inkColor}">${i.reference?`Ref. ${esc(i.reference)}`:''}</div>
-    <div class="kind" style="color:${inkColor}">${esc(i.kind)}</div>
   </div>`;
 }
 
-const MAX_LABELS_PER_PRINT=9;
+// Spoelen: 45 x 70 mm, 4 naast elkaar. Refills: 50 x 70 mm, 3 naast elkaar. Telkens 3 rijen op een A4.
+const labelsPerSheet=kind=>kind==='spoel'?12:9;
 function openLabelPrintWindow(items){
-  // Staande stickers van 50 x 70 mm, 9 per A4 (3 x 3); meer stickers komen op volgende bladen.
   if(!items.length)return false;
   const win=window.open('','_blank');
   if(!win){
@@ -1294,8 +1085,8 @@ function openLabelPrintWindow(items){
     return false;
   }
 
-  const sheets=[];
-  for(let i=0;i<items.length;i+=MAX_LABELS_PER_PRINT)sheets.push(`<div class="sheet">${items.slice(i,i+MAX_LABELS_PER_PRINT).map(labelHtml).join('')}</div>`);
+  const sheets=[],perSheet=labelsPerSheet(isRefillLabel(items[0])?'refill':'spoel');
+  for(let i=0;i<items.length;i+=perSheet)sheets.push(`<div class="sheet ${perSheet===12?'spools':'refills'}">${items.slice(i,i+perSheet).map(labelHtml).join('')}</div>`);
 
   win.document.write(`<!doctype html>
   <html lang="nl">
@@ -1315,22 +1106,20 @@ function openLabelPrintWindow(items){
       }
       .sheet{
         display:grid;
-        grid-template-columns:repeat(3,50mm);
         grid-auto-rows:70mm;
         gap:0;
-        width:150mm;
         height:auto;
         min-height:0;
         align-items:start;
         align-content:start;
         justify-content:start;
       }
+      .sheet.spools{grid-template-columns:repeat(4,45mm);width:180mm}
+      .sheet.refills{grid-template-columns:repeat(3,50mm);width:150mm}
       .sheet+.sheet{break-before:page;page-break-before:always}
       .label{
-        width:50mm;
+        width:100%;
         height:70mm;
-        min-width:50mm;
-        max-width:50mm;
         min-height:70mm;
         max-height:70mm;
         padding:2mm;
@@ -1349,12 +1138,15 @@ function openLabelPrintWindow(items){
         margin:0 auto 1mm;
       }
       .number{font-size:20pt;font-weight:900;line-height:1.04;letter-spacing:0}
-      .refill-label .number{color:#c00000}
+      .refill-label .number{color:#c00000;font-size:36pt;line-height:1;letter-spacing:-.5pt;margin:3mm 0;white-space:nowrap}
+      .swatch{height:11mm;border:.4mm solid #000;border-radius:1mm;margin:3mm 1mm 2.5mm}
+      .material{font-size:14pt;font-weight:800;line-height:1.12}
+      .color{font-size:14pt;line-height:1.12}
+      .ref{font-size:9pt;line-height:1.2;margin-top:2mm}
       .divider{border-top:1px solid #000;margin:.7mm 0}
       .main{font-size:10pt;font-weight:900;line-height:1.1}
       .line{font-size:8.5pt;font-weight:700;line-height:1.1;margin-top:.4mm}
       .small{font-size:7pt;line-height:1.1;margin-top:.4mm}
-      .kind{font-size:7pt;font-weight:900;text-transform:uppercase;margin-top:.4mm}
       @media screen{
         body{padding:8mm;background:#eee}
         .sheet{background:#fff}
@@ -1398,6 +1190,7 @@ function printableLabel(item){
     category:f?.category||'',
     type:f?.type||'',
     color:f?.color||'',
+    css:colorCss(f),
     supplier:f?.supplier||f?.brand||'',
     reference:f?.supplierRef||''
   };
@@ -1548,7 +1341,7 @@ statsNextBtn.onclick=()=>{if(!sameCurrentStatsPeriod())moveStatsPeriod(1)};
 
 /* ---------- alles samen ---------- */
 function renderAll(){
-  refreshDatalists();renderDashboard();renderBadges();renderSpoolScreen();renderRefillScreen();renderOrderList();renderOrders();renderStockOverview();renderCatalog();renderLibraries();renderLog();renderStatistics();refreshManualSpoolOptions();renderBackupInfo();
+  refreshDatalists();renderDashboard();renderBadges();renderSpoolScreen();renderRefillScreen();renderOrderList();renderOrders();renderStockOverview();renderCatalog();renderLibraries();renderLog();renderStatistics();renderSwap();renderBackupInfo();
   if(currentView==='detail')renderDetail();
   if(globalSearch.value.trim()&&!globalResults.classList.contains('hidden'))renderGlobalSearch();
 }

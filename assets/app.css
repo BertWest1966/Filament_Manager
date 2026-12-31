@@ -178,14 +178,14 @@ h3+.stock-row,h2+.stock-row{border-top:0}
 .chips button{min-height:38px;padding:4px 10px;font-size:.875rem}
 
 /* scannen */
-#scannen .segmented{margin:4px 0 10px}
-#scannen .panel>.wide{margin-top:12px}
-#scannen .form-grid{margin-top:14px}
-.scan-filament-info{font-weight:400;color:var(--muted)}
-.smart-refill-panel{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
-.smart-refill-choice{display:flex;align-items:center;gap:12px;min-height:50px;border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;margin-top:8px;font-size:1rem;font-weight:400;cursor:pointer}
+#scannen .panel>.wide{margin-top:14px}
+.swap-choose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:10px}
+.swap-spool{display:flex;align-items:center;gap:14px;margin:16px 0 12px}
+.swap-spool .spool{width:60px;height:60px}
+.swap-spool strong{font-size:1.25rem}
+.swap-refills{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:8px}
+.smart-refill-choice{display:flex;align-items:center;gap:12px;min-height:54px;border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;font-size:1.125rem;cursor:pointer}
 .smart-refill-choice:has(:checked){border-color:var(--accent);background:var(--accent-soft)}
-#scanRefillAlternativeBtn{margin-top:10px}
 .qr-reader{min-height:260px;background:#000;border-radius:var(--r);overflow:hidden;margin-top:10px;border:0!important}
 
 /* statistiek */
