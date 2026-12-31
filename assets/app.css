@@ -366,3 +366,15 @@ h3+.refill-block{border-top:0}
 .refill-chip:has(:checked){border-color:var(--accent);background:var(--accent-soft)}
 .refill-chip .plain{min-height:42px;padding:0 13px 0 10px;font-weight:600;font-variant-numeric:tabular-nums}
 @media(max-width:599px){.refill-numbers{margin-left:0}}
+
+/* spoelen en refills: duidelijke titels per materiaal en type */
+.stock-group:not(.flat){padding:0 14px 6px}
+.stock-group:not(.flat)>h2{position:sticky;top:env(safe-area-inset-top);z-index:6;margin:0 -14px;background:var(--cat);color:#fff;border-radius:12px 12px 0 0}
+.stock-group:not(.flat)>h2:last-child{border-radius:12px;margin-bottom:-6px}
+.stock-group:not(.flat)>h2 button{min-height:48px;padding:0 14px;font-size:1.25rem;color:#fff}
+.stock-group:not(.flat)>h2 button:focus-visible{outline-color:#fff;outline-offset:-5px}
+.stock-group:not(.flat)>h2 span::before{display:none}
+.stock-group:not(.flat)>h2 small{color:#fff;font-size:.875rem}
+.stock-group:not(.flat)>h3{position:sticky;top:calc(48px + env(safe-area-inset-top));z-index:5;display:flex;align-items:center;justify-content:space-between;margin:0 -14px;padding:9px 14px;background:var(--sunk);background:color-mix(in srgb,var(--cat) 16%,var(--surface));color:var(--ink);font-size:1rem;font-weight:700}
+.stock-group:not(.flat)>h3:not(h2+h3){margin-top:14px}
+.stock-group:not(.flat)>h3 small{font-weight:400;color:var(--muted)}

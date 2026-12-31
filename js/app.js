@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.4.3';
+const APP_VERSION='12.4.4';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -557,7 +557,7 @@ function stockListHtml(items,kind,query,sort){
   list.sort((a,b)=>byFilament(filament(a.filamentId),filament(b.filamentId))||byNumber(a,b)).forEach(x=>{const f=filament(x.filamentId);((groups[f?.category||'Onbekend']??={})[f?.type||'']??=[]).push(x)});
   return Object.entries(groups).map(([c,types])=>{
     const key=`${kind}|${c}`,closed=!query&&collapsed.has(key),n=Object.values(types).flat().length;
-    return `<section class="stock-group" style="--cat:${categoryColor(c)}"><h2><button type="button" class="plain" data-action="toggle-group" data-key="${esc(key)}" aria-expanded="${!closed}"><span>${esc(c)}</span><small>${plural(n,...words)}</small></button></h2>${closed?'':Object.entries(types).map(([t,xs])=>`<h3>${esc(t)}</h3>${kind==='refill'?refillBlocks(xs):xs.map(x=>stockRow(x,kind)).join('')}`).join('')}</section>`;
+    return `<section class="stock-group" style="--cat:${categoryColor(c)}"><h2><button type="button" class="plain" data-action="toggle-group" data-key="${esc(key)}" aria-expanded="${!closed}"><span>${esc(c)}</span><small>${plural(n,...words)}</small></button></h2>${closed?'':Object.entries(types).map(([t,xs])=>`<h3><span>${esc(c===t?t:`${c} ${t}`)}</span><small>${plural(xs.length,...words)}</small></h3>${kind==='refill'?refillBlocks(xs):xs.map(x=>stockRow(x,kind)).join('')}`).join('')}</section>`;
   }).join('');
 }
 function renderSpoolScreen(){
