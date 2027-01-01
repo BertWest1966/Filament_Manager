@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.8.1';
+const APP_VERSION='12.8.2';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -625,7 +625,8 @@ const spoolComing=f=>state.orders.some(o=>o.filamentId===f.id&&openSpoolsOf(o)>0
 const suggestedForm=f=>spoolsOf(f).length||spoolComing(f)?'refill':'mix';
 const spoolCount=(form,qty)=>form==='spool'?qty:form==='mix'?Math.min(1,qty):0;
 function rollsText(spools,refills){return [spools&&plural(spools,'spoel','spoelen'),refills&&plural(refills,'refill','refills')].filter(Boolean).join(' + ')}
-function formText(form,qty){const n=spoolCount(form,qty);return qty<2?(n?'Spoel':'Refill'):rollsText(n,qty-n)}
+// Zonder het totale aantal: dat staat er al naast.
+function formText(form,qty){return qty<2?(spoolCount(form,qty)?'Spoel':'Refill'):form==='spool'?'Spoelen':form==='mix'?`1 spoel + ${qty===2?'refill':'refills'}`:'Refills'}
 function formOptions(form,qty){
   if(qty<2&&form==='spool')form='mix';
   return (qty<2?['refill','mix']:['refill','mix','spool']).map(v=>`<option value="${v}" ${v===form?'selected':''}>${formText(v,qty)}</option>`).join('');
