@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.6.1';
+const APP_VERSION='12.7.0';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -148,7 +148,7 @@ const listQty=f=>{const suggested=toOrder(f);return suggested&&Number(f.orderQty
 function tidyOrderChoices(){
   state.catalog.forEach(f=>{
     if(f.orderHold&&!openOrdered(f.id))delete f.orderHold;
-    if(f.orderQty!==undefined&&!toOrder(f))delete f.orderQty;
+    if(!toOrder(f)){delete f.orderQty;delete f.orderForm}
   });
 }
 function log(message,filamentId=null){state.history.push({id:uid(),date:new Date().toISOString(),message,filamentId})}
@@ -211,7 +211,7 @@ const ACTIONS={
   'print-selection':(id,el)=>printSelection(el.dataset.kind),
   'scan-level':()=>openScanDialog('level'),
   'scan-swap':()=>openScanDialog('swap'),
-  'order':(id,el)=>openOrder(id,Number(el.dataset.qty),el.dataset.entry||null),
+  'order':(id,el)=>openOrder(id,Number(el.dataset.qty),el.dataset.entry||null,el.dataset.form||null),
   'order-step':(id,el)=>stepOrder(id,Number(el.dataset.step),el.dataset.entry),
   'remove-manual':id=>withUndo('Van de bestellijst gehaald.',()=>{state.manualOrderList=state.manualOrderList.filter(x=>x.id!==id)}),
   'receive':id=>openReceive(id),
@@ -231,6 +231,8 @@ $('spoolCardDialog').addEventListener('click',e=>{if(e.target===e.currentTarget)
 document.addEventListener('change',e=>{
   const l=e.target.closest('[data-level-for]');
   if(l)setSpoolLevel(l.dataset.levelFor,l.value);
+  const fs=e.target.closest('[data-form-for]');
+  if(fs)return setOrderForm(fs.dataset.formFor,fs.value,fs.dataset.entry);
   const c=e.target.closest('.label-select');
   if(c){
     selectedLabels[c.dataset.kind][c.checked?'add':'delete'](c.dataset.id);renderSelectionBar(c.dataset.kind);
@@ -610,25 +612,61 @@ refillScreenSearch.oninput=refillScreenSort.onchange=renderRefillScreen;
 /* ---------- bestellen ---------- */
 const isOpen=o=>o.status!=='Geleverd'&&Number(o.received)<Number(o.quantity);
 let pendingManualId=null;
+/* ---------- spoel of refill ----------
+   Vorm van een bestelling: 'refill' = alleen refills, 'mix' = één spoel en de rest refills, 'spool' = alleen spoelen.
+   Een bestelling onthoudt hoeveel van de rollen spoelen zijn (spools, receivedSpools). */
+const openSpoolsOf=o=>isOpen(o)?Math.min(o.quantity-o.received,Math.max(0,(Number(o.spools)||0)-(Number(o.receivedSpools)||0))):0;
+const spoolsOf=f=>activeSpools().filter(s=>s.filamentId===f.id).sort(byNumber);
+const spoolComing=f=>state.orders.some(o=>o.filamentId===f.id&&openSpoolsOf(o)>0);
+const suggestedForm=f=>spoolsOf(f).length||spoolComing(f)?'refill':'mix';
+const spoolCount=(form,qty)=>form==='spool'?qty:form==='mix'?Math.min(1,qty):0;
+function rollsText(spools,refills){return [spools&&plural(spools,'spoel','spoelen'),refills&&plural(refills,'refill','refills')].filter(Boolean).join(' + ')}
+function formOptions(form,qty){
+  if(qty<2&&form==='spool')form='mix';
+  return (qty<2?['refill','mix']:['refill','mix','spool']).map(v=>{const n=spoolCount(v,qty),text=qty<2?(n?'Spoel':'Refill'):rollsText(n,qty-n);return `<option value="${v}" ${v===form?'selected':''}>${text}</option>`}).join('');
+}
+// Controleert de keuze met wat je hebt; level 'warn' = waarschijnlijk een vergissing.
+function formAdvice(f,form,spoolInList=false){
+  const own=spoolsOf(f).map(s=>s.number),names=own.slice(0,3).join(' en ');
+  if(own.length)return form==='refill'?{text:`Refill voor spoel ${names}`}:{warn:true,text:`Je hebt al spoel ${names}. Een refill volstaat.`};
+  if(spoolComing(f)||spoolInList)return form==='refill'?{text:spoolInList?'Spoel staat al op deze lijst':'Er is al een spoel onderweg'}:{warn:true,text:spoolInList?'Er staat al een spoel op deze lijst.':'Er is al een spoel onderweg.'};
+  return form==='refill'?{warn:true,text:'Nog geen spoel van dit filament. Heb je een lege spoel klaarliggen?'}:{text:'Nog geen spoel van dit filament'};
+}
+const adviceHtml=a=>`<small class="advice${a.warn?' warn':''}">${esc(a.text)}</small>`;
 const orderAnyway=f=>!f?.unavailable||confirm(`${label(f)} staat als niet meer te koop.\n\nToch toevoegen?`);
-function openOrder(fid,qty=1,entry=null){
+let orderFormTouched=false;
+function renderOrderForm(){
+  const f=filament(oFilament.value),qty=Math.max(1,Math.floor(Number(oQuantity.value))||1);
+  oFormField.hidden=!f;
+  if(!f)return;
+  const form=orderFormTouched?oForm.value:suggestedForm(f);
+  oForm.innerHTML=formOptions(form,qty);
+  const a=formAdvice(f,form);oAdvice.textContent=a.text;oAdvice.classList.toggle('warn',!!a.warn);
+}
+function openOrder(fid,qty=1,entry=null,form=null){
   if(!state.catalog.length)return alert('Maak eerst een filament aan in de catalogus.');
   pendingManualId=entry;fillFilamentSelect(oFilament,fid||'');
   oQuantity.value=qty||1;oSupplier.value=filament(oFilament.value)?.supplier||'';
+  orderFormTouched=!!form;
+  if(form)oForm.innerHTML=formOptions(form,qty||1);
+  renderOrderForm();
   orderDialog.showModal();
 }
+oForm.onchange=()=>{orderFormTouched=true;renderOrderForm()};
+oQuantity.oninput=renderOrderForm;
 newOrderBtn.onclick=()=>openOrder();
-oFilament.onchange=()=>oSupplier.value=filament(oFilament.value)?.supplier||'';
+oFilament.onchange=()=>{oSupplier.value=filament(oFilament.value)?.supplier||'';orderFormTouched=false;renderOrderForm()};
 orderForm.onsubmit=e=>{
   e.preventDefault();
   if(pickerIncomplete(oFilament)||!orderAnyway(filament(oFilament.value)))return;
   const quantity=Math.floor(Number(oQuantity.value));if(quantity<1)return;
   const ordered=filament(oFilament.value);
   if(!pendingManualId&&quantity<toOrder(ordered))ordered.orderHold=true;
-  if(!pendingManualId)delete ordered.orderQty;
-  state.orders.push({id:uid(),date:new Date().toISOString(),filamentId:oFilament.value,quantity,received:0,supplier:oSupplier.value.trim(),status:'Besteld'});
+  if(!pendingManualId){delete ordered.orderQty;delete ordered.orderForm}
+  const spools=spoolCount(oForm.value,quantity);
+  state.orders.push({id:uid(),date:new Date().toISOString(),filamentId:oFilament.value,quantity,spools,received:0,receivedSpools:0,supplier:oSupplier.value.trim(),status:'Besteld'});
   if(pendingManualId)state.manualOrderList=(state.manualOrderList||[]).filter(x=>x.id!==pendingManualId);
-  log(`${quantity} × ${label(filament(oFilament.value))} besteld`,oFilament.value);
+  log(`${label(ordered)} besteld: ${rollsText(spools,quantity-spools)}`,ordered.id);
   pendingManualId=null;orderDialog.close();save();showAppToast('Bestelling staat bij Onderweg.');
 };
 manualOrderAddBtn.onclick=()=>{
@@ -644,7 +682,21 @@ manualOrderForm.onsubmit=e=>{
   manualOrderDialog.close();save();
 };
 function orderItems(){
-  return [...state.catalog.map(f=>({f,qty:listQty(f),suggested:toOrder(f)})),...(state.manualOrderList||[]).map(e=>({f:filament(e.filamentId),qty:Number(e.quantity)||0,entry:e.id}))].filter(x=>x.f&&x.qty>0).sort((a,b)=>byFilament(a.f,b.f));
+  const items=[...state.catalog.map(f=>({f,qty:listQty(f),suggested:toOrder(f),form:f.orderForm})),...(state.manualOrderList||[]).map(e=>({f:filament(e.filamentId),qty:Number(e.quantity)||0,entry:e.id,form:e.form}))].filter(x=>x.f&&x.qty>0);
+  // Staat hetzelfde filament twee keer op de lijst, dan is één spoel genoeg.
+  const withSpool=new Set();
+  items.forEach(x=>{
+    x.spoolInList=withSpool.has(x.f.id);
+    x.form=x.form||(x.spoolInList?'refill':suggestedForm(x.f));
+    x.spools=spoolCount(x.form,x.qty);
+    if(x.spools)withSpool.add(x.f.id);
+  });
+  return items.sort((a,b)=>byFilament(a.f,b.f));
+}
+function setOrderForm(id,form,entry){
+  if(entry){const e=(state.manualOrderList||[]).find(x=>x.id===entry);if(e)e.form=form}
+  else{const f=filament(id);if(f){if(form===suggestedForm(f))delete f.orderForm;else f.orderForm=form}}
+  save();
 }
 const supplierLine=f=>[f.supplier,f.supplierRef&&`ref. ${f.supplierRef}`].filter(Boolean).map(esc).join(', ');
 function stepOrder(id,step,entry){
@@ -661,35 +713,41 @@ function stepOrder(id,step,entry){
   (same.find(b=>Number(b.dataset.step)===step&&!b.disabled)||same.find(b=>!b.disabled))?.focus({preventScroll:true});
 }
 function renderOrderList(){
-  const all=orderItems(),rolls=all.reduce((a,x)=>a+x.qty,0);
-  $('orderTotal').innerHTML=all.length?`Totaal: <strong>${plural(rolls,'rol','rollen')}</strong> van ${plural(new Set(all.map(x=>x.f.id)).size,'filament','filamenten')}`:'';
+  const all=orderItems(),rolls=all.reduce((a,x)=>a+x.qty,0),spools=all.reduce((a,x)=>a+x.spools,0);
+  $('orderTotal').innerHTML=all.length?`Totaal: <strong>${plural(rolls,'rol','rollen')}</strong> (${rollsText(spools,rolls-spools)}) van ${plural(new Set(all.map(x=>x.f.id)).size,'filament','filamenten')}`:'';
   const q=orderListSearch.value.trim();
-  $('orderList').innerHTML=orderItems().filter(x=>matchesSearch(searchText(x.f),q)).map(x=>`<div class="row">${spoolSvg(x.f,100)}<div class="row-main"><strong>${filamentLabelHtml(x.f)}</strong><small>${supplierLine(x.f)}</small><small>${x.entry?'Zelf toegevoegd':`Nog ${num(totalStock(x.f.id))} op voorraad, minimum ${num(x.f.min)}${x.qty!==x.suggested?`. Voorgesteld: ${x.suggested}`:''}`}</small></div><div class="stepper" role="group" aria-label="Aantal ${esc(label(x.f))}"><button type="button" data-action="order-step" data-id="${esc(x.f.id)}" data-entry="${esc(x.entry||'')}" data-step="-1" aria-label="Eén minder" ${x.qty<=1?'disabled':''}>−</button><strong>${x.qty}</strong><button type="button" data-action="order-step" data-id="${esc(x.f.id)}" data-entry="${esc(x.entry||'')}" data-step="1" aria-label="Eén meer" ${x.qty>=99?'disabled':''}>+</button></div><div class="row-actions"><button type="button" class="order-settings" data-action="edit-filament" data-id="${esc(x.f.id)}" title="Limiet en gewenste voorraad aanpassen" aria-label="Instellingen van ${esc(label(x.f))}">${icon('gear')}<span>Instellingen</span></button>${x.entry?`<button type="button" data-action="remove-manual" data-id="${esc(x.entry)}">Weghalen</button>`:''}<button type="button" data-action="order" data-id="${esc(x.f.id)}" data-qty="${x.qty}" ${x.entry?`data-entry="${esc(x.entry)}"`:''}>Bestellen</button></div></div>`).join('')||empty(q?'Niets gevonden.':'Je hebt van alles genoeg op voorraad.');
+  $('orderList').innerHTML=all.filter(x=>matchesSearch(searchText(x.f),q)).map(x=>`<div class="row">${spoolSvg(x.f,100)}<div class="row-main"><strong>${filamentLabelHtml(x.f)}</strong><small>${supplierLine(x.f)}</small><small>${x.entry?'Zelf toegevoegd':`Nog ${num(totalStock(x.f.id))} op voorraad, minimum ${num(x.f.min)}${x.qty!==x.suggested?`. Voorgesteld: ${x.suggested}`:''}`}</small>${adviceHtml(formAdvice(x.f,x.form,x.spoolInList))}</div><div class="order-controls"><div class="stepper" role="group" aria-label="Aantal ${esc(label(x.f))}"><button type="button" data-action="order-step" data-id="${esc(x.f.id)}" data-entry="${esc(x.entry||'')}" data-step="-1" aria-label="Eén minder" ${x.qty<=1?'disabled':''}>−</button><strong>${x.qty}</strong><button type="button" data-action="order-step" data-id="${esc(x.f.id)}" data-entry="${esc(x.entry||'')}" data-step="1" aria-label="Eén meer" ${x.qty>=99?'disabled':''}>+</button></div><select class="form-select" data-form-for="${esc(x.f.id)}" data-entry="${esc(x.entry||'')}" aria-label="Spoel of refill voor ${esc(label(x.f))}">${formOptions(x.form,x.qty)}</select></div><div class="row-actions"><button type="button" class="order-settings" data-action="edit-filament" data-id="${esc(x.f.id)}" title="Limiet en gewenste voorraad aanpassen" aria-label="Instellingen van ${esc(label(x.f))}">${icon('gear')}<span>Instellingen</span></button>${x.entry?`<button type="button" data-action="remove-manual" data-id="${esc(x.entry)}">Weghalen</button>`:''}<button type="button" data-action="order" data-id="${esc(x.f.id)}" data-qty="${x.qty}" data-form="${x.form}" ${x.entry?`data-entry="${esc(x.entry)}"`:''}>Bestellen</button></div></div>`).join('')||empty(q?'Niets gevonden.':'Je hebt van alles genoeg op voorraad.');
 }
 orderListSearch.oninput=renderOrderList;
 function renderOrders(){
   const q=ordersSearch.value.trim();
-  $('ordersList').innerHTML=state.orders.filter(o=>isOpen(o)&&matchesSearch(`${o.supplier} ${searchText(filament(o.filamentId))}`,q)).map(o=>{const f=filament(o.filamentId);return `<div class="row">${spoolSvg(f,100)}<div class="row-main"><strong>${filamentLabelHtml(f)}</strong><small>${esc(o.supplier)}${o.date?`, besteld op ${new Date(o.date).toLocaleDateString('nl-BE')}`:''}</small><small>${o.received} van ${o.quantity} ontvangen</small></div><div class="row-actions"><button type="button" data-action="cancel-order" data-id="${esc(o.id)}">Annuleren</button><button type="button" class="primary" data-action="receive" data-id="${esc(o.id)}">Ontvangen</button></div></div>`}).join('')||empty(q?'Niets gevonden.':'Er is niets onderweg.');
+  $('ordersList').innerHTML=state.orders.filter(o=>isOpen(o)&&matchesSearch(`${o.supplier} ${searchText(filament(o.filamentId))}`,q)).map(o=>{const f=filament(o.filamentId);return `<div class="row">${spoolSvg(f,100)}<div class="row-main"><strong>${filamentLabelHtml(f)}</strong><small>${esc(o.supplier)}${o.date?`, besteld op ${new Date(o.date).toLocaleDateString('nl-BE')}`:''}</small><small>${o.received?`${o.received} van ${o.quantity} ontvangen. Nog onderweg: `:''}<strong>${rollsText(openSpoolsOf(o),o.quantity-o.received-openSpoolsOf(o))}</strong></small></div><div class="row-actions"><button type="button" data-action="cancel-order" data-id="${esc(o.id)}">Annuleren</button><button type="button" class="primary" data-action="receive" data-id="${esc(o.id)}">Ontvangen</button></div></div>`}).join('')||empty(q?'Niets gevonden.':'Er is niets onderweg.');
 }
 ordersSearch.oninput=renderOrders;
 let receivingId=null;
 function openReceive(id){
   const o=state.orders.find(x=>x.id===id);if(!o)return;
-  receivingId=id;const open=o.quantity-o.received;
-  receiveInfo.innerHTML=`${filamentLabelHtml(filament(o.filamentId))}. Nog ${open} te ontvangen; elke rol wordt een refill met een eigen nummer.`;
-  receiveQty.max=open;receiveQty.value=open;receiveDialog.showModal();
+  receivingId=id;
+  const open=o.quantity-o.received,spools=openSpoolsOf(o);
+  receiveInfo.innerHTML=`${filamentLabelHtml(filament(o.filamentId))}. Nog te ontvangen: ${rollsText(spools,open-spools)}. Kreeg je iets anders dan besteld, pas het dan hier aan.`;
+  receiveSpools.max=receiveQty.max=open;receiveSpools.value=spools;receiveQty.value=open-spools;
+  receiveDialog.showModal();
 }
 receiveForm.onsubmit=e=>{
   e.preventDefault();
-  const o=state.orders.find(x=>x.id===receivingId),n=Math.floor(Number(receiveQty.value));
-  if(!o||n<1||n>o.quantity-o.received)return;
-  const added=[];
-  for(let i=0;i<n;i++){const r={id:uid(),number:nextNumber('R',state.refills),filamentId:o.filamentId};state.refills.push(r);added.push(r)}
-  o.received+=n;if(o.received>=o.quantity)o.status='Geleverd';
-  log(`${n} × ${label(filament(o.filamentId))} ontvangen: ${added.map(r=>r.number).join(', ')}`,o.filamentId);
+  const o=state.orders.find(x=>x.id===receivingId);if(!o)return;
+  const open=o.quantity-o.received,nSpools=Math.max(0,Math.floor(Number(receiveSpools.value)||0)),nRefills=Math.max(0,Math.floor(Number(receiveQty.value)||0)),n=nSpools+nRefills,f=filament(o.filamentId);
+  if(!n)return alert('Vul in hoeveel spoelen of refills je ontvangen hebt.');
+  if(n>open)return alert(`Er ${open===1?'is':'zijn'} nog maar ${plural(open,'rol','rollen')} onderweg in deze bestelling.`);
+  const spools=[],refills=[];
+  for(let i=0;i<nSpools;i++){const s={id:uid(),number:nextNumber('S',state.spools),filamentId:o.filamentId,level:100,status:'active'};state.spools.push(s);spools.push(s);recordRollUsage(s,'Nieuwe spoel')}
+  for(let i=0;i<nRefills;i++){const r={id:uid(),number:nextNumber('R',state.refills),filamentId:o.filamentId};state.refills.push(r);refills.push(r)}
+  o.received+=n;o.receivedSpools=(Number(o.receivedSpools)||0)+nSpools;if(o.received>=o.quantity)o.status='Geleverd';
+  const numbers=[...spools,...refills].map(x=>x.number).join(', ');
+  log(`${label(f)} ontvangen: ${numbers}`,o.filamentId);
   receiveDialog.close();save();
-  showAppToast(`${added.map(r=>r.number).join(', ')} toegevoegd aan de refills.`);
-  if(receivePrint.checked)openLabelPrintWindow(added.map(r=>printableLabel({...r,kind:'refill'})));
+  showAppToast(`Toegevoegd: ${numbers}.`);
+  if(receivePrint.checked)openLabelPrintWindow([...spools.map(x=>printableLabel({...x,kind:'spoel'})),...refills.map(x=>printableLabel({...x,kind:'refill'}))]);
 };
 function cancelOrder(id){
   const o=state.orders.find(x=>x.id===id);if(!o)return;
@@ -1177,8 +1235,11 @@ function openLabelPrintWindow(items){
     return false;
   }
 
-  const sheets=[],perSheet=labelsPerSheet(isRefillLabel(items[0])?'refill':'spoel');
-  for(let i=0;i<items.length;i+=perSheet)sheets.push(`<div class="sheet ${perSheet===12?'spools':'refills'}">${items.slice(i,i+perSheet).map(labelHtml).join('')}</div>`);
+  const sheets=[];
+  for(const kind of ['spoel','refill']){
+    const list=items.filter(x=>isRefillLabel(x)===(kind==='refill')),perSheet=labelsPerSheet(kind);
+    for(let i=0;i<list.length;i+=perSheet)sheets.push(`<div class="sheet ${kind==='spoel'?'spools':'refills'}">${list.slice(i,i+perSheet).map(labelHtml).join('')}</div>`);
+  }
 
   win.document.write(`<!doctype html>
   <html lang="nl">
