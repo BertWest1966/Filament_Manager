@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.8.2';
+const APP_VERSION='12.9.0';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -519,17 +519,17 @@ function openSpoolCard(id){
 
 /* ---------- dashboard ---------- */
 function renderDashboard(){
-  const active=activeSpools();
-  $('rackSummary').innerHTML=`<strong>${active.filter(s=>Number(s.level)>0).length}</strong> gevulde spoelen, <strong>${active.filter(s=>!Number(s.level)).length}</strong> leeg, <strong>${state.refills.length}</strong> refills`;
+  const active=activeSpools(),onWayTotal=state.catalog.reduce((a,f)=>a+openOrdered(f.id),0);
+  $('rackSummary').innerHTML=`<strong>${active.filter(s=>Number(s.level)>0).length}</strong> gevulde spoelen, <strong>${active.filter(s=>!Number(s.level)).length}</strong> leeg, <strong>${state.refills.length}</strong> refills${onWayTotal?`, <strong class="way-key">${onWayTotal}</strong> onderweg`:''}`;
   const groups={};
   state.catalog.slice().sort(byFilament).forEach(f=>{
-    const sp=active.filter(s=>s.filamentId===f.id).sort(byNumber),rf=refillCount(f.id);
-    if(sp.length||rf)((groups[f.category]??={})[f.type]??=[]).push({f,sp,rf});
+    const sp=active.filter(s=>s.filamentId===f.id).sort(byNumber),rf=refillCount(f.id),way=openOrdered(f.id);
+    if(sp.length||rf||way)((groups[f.category]??={})[f.type]??=[]).push({f,sp,rf,way});
   });
-  const peg=(f,s,rf)=>`<button type="button" class="peg${s?'':' no-spool'}" data-action="${s?'spool-card':'open-filament'}" data-id="${esc(s?s.id:f.id)}">
-    <span class="peg-art">${spoolSvg(f,s?s.level:100)}${rf?`<b title="${plural(rf,'refill','refills')}">+${rf}</b>`:''}</span>
-    <span class="peg-name">${esc(f.color)}</span><span class="peg-sub">${s?`${esc(s.number)} <strong>${Number(s.level)||0}%</strong>`:'Alleen refill'}</span></button>`;
-  $('dashboardList').innerHTML=Object.keys(groups).map(c=>`<section class="rack" style="--cat:${categoryColor(c)}"><h2>${esc(c)}</h2><div class="shelf">${Object.keys(groups[c]).map(t=>`<div class="bay"><h3>${esc(t)}</h3><div class="pegs">${groups[c][t].map(({f,sp,rf})=>sp.length?sp.map(s=>peg(f,s,rf)).join(''):peg(f,null,rf)).join('')}</div></div>`).join('')}</div></section>`).join('')
+  const peg=(f,s,rf,way)=>`<button type="button" class="peg${s?'':' no-spool'}" data-action="${s?'spool-card':'open-filament'}" data-id="${esc(s?s.id:f.id)}">
+    <span class="peg-art">${spoolSvg(f,s?s.level:100)}${rf?`<b title="${plural(rf,'refill','refills')}">+${rf}</b>`:''}${way?`<b class="way" title="${way} onderweg">+${way}<span class="sr-only"> onderweg</span></b>`:''}</span>
+    <span class="peg-name">${esc(f.color)}</span><span class="peg-sub">${s?`${esc(s.number)} <strong>${Number(s.level)||0}%</strong>`:rf?'Alleen refill':'Nog geen rol'}</span></button>`;
+  $('dashboardList').innerHTML=Object.keys(groups).map(c=>`<section class="rack" style="--cat:${categoryColor(c)}"><h2>${esc(c)}</h2><div class="shelf">${Object.keys(groups[c]).map(t=>`<div class="bay"><h3>${esc(t)}</h3><div class="pegs">${groups[c][t].map(({f,sp,rf,way})=>sp.length?sp.map(s=>peg(f,s,rf,way)).join(''):peg(f,null,rf,way)).join('')}</div></div>`).join('')}</div></section>`).join('')
     ||empty(state.catalog.length?'Er staan nog geen spoelen in het rek. Voeg er een toe bij Spoelen.':'Begin met een filament in de catalogus. Daarna voeg je spoelen en refills toe.');
 
   const actions=[];

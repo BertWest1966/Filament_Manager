@@ -402,3 +402,12 @@ h3+.refill-block{border-top:0}
 #noOrderSection h2{margin:0 0 4px}
 #noOrderSection .note{margin:0 0 10px}
 @media(min-width:700px){.order-controls .form-select{width:calc(var(--max-chars)*.82ch + 34px)}}
+/* dashboard: groen vakje = onderweg */
+.peg-art b.way{top:auto;bottom:-1px;background:var(--way);color:#fff}
+.way-key{display:inline-block;background:var(--way);color:#fff;font-size:.8125rem;line-height:1;padding:4px 7px;border-radius:99px}
+:root{--way:#15803d}
+.rack-head{flex-wrap:wrap}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rack-head p{flex:1 1 170px;min-width:0}
+@media(max-width:1099px){.dash{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:359px){.attention{flex-wrap:wrap}.attention .plain{flex:1 1 100%}.attention>button:last-child:not(.plain){margin-left:auto}}
