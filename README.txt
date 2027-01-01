@@ -1,4 +1,4 @@
-FILAMENT MANAGER 12.5.0
+FILAMENT MANAGER 12.6.0
 =======================
 
 Beheer van filamentspoelen en refills, met QR-stickers en synchronisatie
@@ -14,7 +14,7 @@ INSTALLEREN OP GITHUB
    Klik op Commit changes. Bestaande bestanden worden vervangen.
 4. Wacht een paar minuten en open de app opnieuw, eerst op één toestel.
    Op iPhone: sluit de app volledig af en open ze opnieuw, zo nodig twee keer.
-   Onder Meer (Instellingen) staat onderaan "Versie 12.5.0".
+   Onder Meer (Instellingen) staat onderaan "Versie 12.6.0".
 5. Open daarna de app op je andere toestel(len).
 
 BELANGRIJK: gebruik niet versie 11 op het ene toestel en versie 12 op het andere.

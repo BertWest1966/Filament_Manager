@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.5.0';
+const APP_VERSION='12.6.0';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -41,7 +41,7 @@ function persistLocalState(){localStorage.setItem(KEY,JSON.stringify(state))}
 function markSyncDirty(){localStorage.setItem(SYNC_DIRTY_KEY,'1')}
 function clearSyncDirty(){localStorage.removeItem(SYNC_DIRTY_KEY)}
 function isSyncDirty(){return localStorage.getItem(SYNC_DIRTY_KEY)==='1'}
-function save(){persistLocalState();markSyncDirty();renderAll();queueFirebaseWrite()}
+function save(){tidyOrderChoices();persistLocalState();markSyncDirty();renderAll();queueFirebaseWrite()}
 // Voert een wijziging uit en biedt "Ongedaan maken" aan. Wat intussen van een ander toestel kwam, blijft behouden.
 function withUndo(message,change){
   const before=clone(state);
@@ -98,7 +98,7 @@ function filamentColorCss(name){
 }
 const colorCss=f=>f?.hex||filamentColorCss(f?.color);
 function colorDotHtml(f){return `<i class="dot" style="background:${esc(typeof f==='string'?filamentColorCss(f):colorCss(f))}"></i>`}
-function filamentLabelHtml(f){return f?`${esc(f.category)} ${esc(f.type)} <span class="nowrap">${colorDotHtml(f)}${esc(f.color)}</span>`:'Onbekend filament'}
+function filamentLabelHtml(f){return f?`${esc(f.category===f.type?f.type:`${f.category} ${f.type}`)} <span class="nowrap">${colorDotHtml(f)}${esc(f.color)}</span>`:'Onbekend filament'}
 const byNumber=(a,b)=>String(a.number||'').localeCompare(String(b.number||''),'nl',{numeric:true});
 const byFilament=(a,b)=>['category','type','color'].reduce((r,k)=>r||String(a?.[k]||'').localeCompare(String(b?.[k]||''),'nl'),0);
 const CATEGORY_COLORS={PLA:'#2563eb',PETG:'#0b8457',TPU:'#7c3aed',ASA:'#d9570b',ABS:'#dc2626',PA:'#0f766e',NYLON:'#0f766e',PC:'#a21caf'};
@@ -141,7 +141,16 @@ function confirmIfFilamentAlreadyOnSpool(filamentId,excludeSpoolId){
 }
 function totalStock(fid){return spoolStock(fid)+refillCount(fid)}
 function openOrdered(fid){return state.orders.filter(o=>o.status!=='Geleverd').reduce((a,o)=>a+(o.filamentId===fid?Math.max(0,o.quantity-o.received):0),0)}
-function toOrder(f){if(f.unavailable)return 0;const total=totalStock(f.id);if(total>=Number(f.min))return 0;return Math.max(0,Math.ceil(Number(f.target)-total-openOrdered(f.id)))}
+/* orderHold: je bestelde bewust minder dan voorgesteld; dan niets meer voorstellen zolang die bestelling onderweg is.
+   orderQty: je eigen aantal in de bestellijst, tot je bestelt of tot het filament van de lijst verdwijnt. */
+function toOrder(f){if(f.unavailable||f.orderHold&&openOrdered(f.id)>0)return 0;const total=totalStock(f.id);if(total>=Number(f.min))return 0;return Math.max(0,Math.ceil(Number(f.target)-total-openOrdered(f.id)))}
+const listQty=f=>{const suggested=toOrder(f);return suggested&&Number(f.orderQty)>0?Number(f.orderQty):suggested};
+function tidyOrderChoices(){
+  state.catalog.forEach(f=>{
+    if(f.orderHold&&!openOrdered(f.id))delete f.orderHold;
+    if(f.orderQty!==undefined&&!toOrder(f))delete f.orderQty;
+  });
+}
 function log(message,filamentId=null){state.history.push({id:uid(),date:new Date().toISOString(),message,filamentId})}
 function recordRollUsage(spool,source='100% ingesteld',refillNumber=''){
   if(!spool)return;
@@ -203,6 +212,7 @@ const ACTIONS={
   'scan-level':()=>openScanDialog('level'),
   'scan-swap':()=>openScanDialog('swap'),
   'order':(id,el)=>openOrder(id,Number(el.dataset.qty),el.dataset.entry||null),
+  'order-step':(id,el)=>stepOrder(id,Number(el.dataset.step),el.dataset.entry),
   'remove-manual':id=>withUndo('Van de bestellijst gehaald.',()=>{state.manualOrderList=state.manualOrderList.filter(x=>x.id!==id)}),
   'receive':id=>openReceive(id),
   'cancel-order':id=>cancelOrder(id),
@@ -613,6 +623,9 @@ orderForm.onsubmit=e=>{
   e.preventDefault();
   if(pickerIncomplete(oFilament)||!orderAnyway(filament(oFilament.value)))return;
   const quantity=Math.floor(Number(oQuantity.value));if(quantity<1)return;
+  const ordered=filament(oFilament.value);
+  if(!pendingManualId&&quantity<toOrder(ordered))ordered.orderHold=true;
+  if(!pendingManualId)delete ordered.orderQty;
   state.orders.push({id:uid(),date:new Date().toISOString(),filamentId:oFilament.value,quantity,received:0,supplier:oSupplier.value.trim(),status:'Besteld'});
   if(pendingManualId)state.manualOrderList=(state.manualOrderList||[]).filter(x=>x.id!==pendingManualId);
   log(`${quantity} × ${label(filament(oFilament.value))} besteld`,oFilament.value);
@@ -631,12 +644,27 @@ manualOrderForm.onsubmit=e=>{
   manualOrderDialog.close();save();
 };
 function orderItems(){
-  return [...state.catalog.map(f=>({f,qty:toOrder(f)})),...(state.manualOrderList||[]).map(e=>({f:filament(e.filamentId),qty:Number(e.quantity)||0,entry:e.id}))].filter(x=>x.f&&x.qty>0).sort((a,b)=>byFilament(a.f,b.f));
+  return [...state.catalog.map(f=>({f,qty:listQty(f),suggested:toOrder(f)})),...(state.manualOrderList||[]).map(e=>({f:filament(e.filamentId),qty:Number(e.quantity)||0,entry:e.id}))].filter(x=>x.f&&x.qty>0).sort((a,b)=>byFilament(a.f,b.f));
 }
 const supplierLine=f=>[f.supplier,f.supplierRef&&`ref. ${f.supplierRef}`].filter(Boolean).map(esc).join(', ');
+function stepOrder(id,step,entry){
+  if(entry){
+    const e=(state.manualOrderList||[]).find(x=>x.id===entry);if(!e)return;
+    e.quantity=Math.min(99,Math.max(1,(Number(e.quantity)||0)+step));
+  }else{
+    const f=filament(id),suggested=f?toOrder(f):0;if(!suggested)return;
+    const next=Math.min(99,Math.max(1,listQty(f)+step));
+    if(next===suggested)delete f.orderQty;else f.orderQty=next;
+  }
+  save();
+  const same=[...document.querySelectorAll('#orderList [data-action="order-step"]')].filter(b=>b.dataset.id===id&&b.dataset.entry===(entry||''));
+  (same.find(b=>Number(b.dataset.step)===step&&!b.disabled)||same.find(b=>!b.disabled))?.focus({preventScroll:true});
+}
 function renderOrderList(){
+  const all=orderItems(),rolls=all.reduce((a,x)=>a+x.qty,0);
+  $('orderTotal').innerHTML=all.length?`Totaal: <strong>${plural(rolls,'rol','rollen')}</strong> van ${plural(new Set(all.map(x=>x.f.id)).size,'filament','filamenten')}`:'';
   const q=orderListSearch.value.trim();
-  $('orderList').innerHTML=orderItems().filter(x=>matchesSearch(searchText(x.f),q)).map(x=>`<div class="row">${spoolSvg(x.f,100)}<div class="row-main"><strong>${filamentLabelHtml(x.f)}</strong><small>${supplierLine(x.f)}</small><small>${x.entry?'Zelf toegevoegd':`Nog ${num(totalStock(x.f.id))} op voorraad, minimum ${num(x.f.min)}`}</small></div><strong class="qty">${x.qty} ×</strong><div class="row-actions">${x.entry?`<button type="button" data-action="remove-manual" data-id="${esc(x.entry)}">Weghalen</button>`:''}<button type="button" data-action="order" data-id="${esc(x.f.id)}" data-qty="${x.qty}" ${x.entry?`data-entry="${esc(x.entry)}"`:''}>Bestellen</button></div></div>`).join('')||empty(q?'Niets gevonden.':'Je hebt van alles genoeg op voorraad.');
+  $('orderList').innerHTML=orderItems().filter(x=>matchesSearch(searchText(x.f),q)).map(x=>`<div class="row">${spoolSvg(x.f,100)}<div class="row-main"><strong>${filamentLabelHtml(x.f)}</strong><small>${supplierLine(x.f)}</small><small>${x.entry?'Zelf toegevoegd':`Nog ${num(totalStock(x.f.id))} op voorraad, minimum ${num(x.f.min)}${x.qty!==x.suggested?`. Voorgesteld: ${x.suggested}`:''}`}</small></div><div class="stepper" role="group" aria-label="Aantal ${esc(label(x.f))}"><button type="button" data-action="order-step" data-id="${esc(x.f.id)}" data-entry="${esc(x.entry||'')}" data-step="-1" aria-label="Eén minder" ${x.qty<=1?'disabled':''}>−</button><strong>${x.qty}</strong><button type="button" data-action="order-step" data-id="${esc(x.f.id)}" data-entry="${esc(x.entry||'')}" data-step="1" aria-label="Eén meer" ${x.qty>=99?'disabled':''}>+</button></div><div class="row-actions">${x.entry?`<button type="button" data-action="remove-manual" data-id="${esc(x.entry)}">Weghalen</button>`:''}<button type="button" data-action="order" data-id="${esc(x.f.id)}" data-qty="${x.qty}" ${x.entry?`data-entry="${esc(x.entry)}"`:''}>Bestellen</button></div></div>`).join('')||empty(q?'Niets gevonden.':'Je hebt van alles genoeg op voorraad.');
 }
 orderListSearch.oninput=renderOrderList;
 function renderOrders(){
@@ -674,7 +702,7 @@ function cancelOrder(id){
 /* ---------- voorraadoverzicht ---------- */
 // Zelfde regels als toOrder(): bestellen zodra de voorraad onder het minimum zakt, aanvullen tot het doel.
 function stockInfo(f){
-  const stock=totalStock(f.id),min=Number(f.min)||0,target=Number(f.target)||0,incoming=openOrdered(f.id),now=toOrder(f);
+  const stock=totalStock(f.id),min=Number(f.min)||0,target=Number(f.target)||0,incoming=openOrdered(f.id),now=listQty(f);
   const manual=(state.manualOrderList||[]).filter(x=>x.filamentId===f.id).reduce((a,x)=>a+(Number(x.quantity)||0),0);
   return {f,stock,min,target,incoming,now,manual,below:stock<min,never:min<=0||!!f.unavailable,
     left:Math.max(0,Math.round((stock-min)*100)/100),
