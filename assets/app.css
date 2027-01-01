@@ -383,14 +383,18 @@ h3+.refill-block{border-top:0}
 
 /* aantallen in de bestellijst */
 .order-total{margin-bottom:12px;font-size:1.125rem}
-.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
-.stepper button{border:0;background:none;width:44px;padding:0;font-size:1.375rem;line-height:1}
-.stepper strong{min-width:30px;text-align:center;font-size:1.125rem;font-variant-numeric:tabular-nums}
-@media(max-width:699px){#orderList .row-actions{gap:6px}}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.stepper strong{min-width:32px;padding:0 4px;text-align:center;font-size:1.125rem;font-variant-numeric:tabular-nums}
+.stepper span{display:flex;flex-direction:column;border-left:1px solid var(--line)}
+.stepper button{border:0;border-radius:0;background:none;width:30px;min-height:0;height:24px;padding:0;font-size:1.0625rem;line-height:1}
+.stepper button+button{border-top:1px solid var(--line)}
+.stepper button:focus-visible{outline-offset:-3px}
+@media(max-width:699px){#orderList .row{column-gap:8px}#orderList .row-actions{gap:6px}#orderList .row-actions button:not(.remove-x){padding-inline:10px}}
 
 /* spoel of refill */
 .advice{color:var(--muted);font-weight:400}
 .advice.warn,.row-main small.advice.warn{color:var(--warn);font-weight:600}
 .order-controls{display:flex;align-items:center;gap:8px}
-.order-controls .form-select{width:180px}
-@media(max-width:699px){.order-controls{flex:1 1 100%}.order-controls .form-select{flex:1 1 0;width:0;min-width:0}}
+.remove-x{width:44px;padding:0;font-size:1.5rem;line-height:1}
+.order-controls .form-select{width:calc(var(--chars)*.82ch + 34px);min-height:0;height:36px;padding:0 4px 0 8px}
+@media(max-width:699px){.stepper button{width:38px;height:28px}.order-controls .form-select{height:40px}}

@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.7.1';
+const APP_VERSION='12.7.2';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -621,9 +621,10 @@ const spoolComing=f=>state.orders.some(o=>o.filamentId===f.id&&openSpoolsOf(o)>0
 const suggestedForm=f=>spoolsOf(f).length||spoolComing(f)?'refill':'mix';
 const spoolCount=(form,qty)=>form==='spool'?qty:form==='mix'?Math.min(1,qty):0;
 function rollsText(spools,refills){return [spools&&plural(spools,'spoel','spoelen'),refills&&plural(refills,'refill','refills')].filter(Boolean).join(' + ')}
+function formText(form,qty){const n=spoolCount(form,qty);return qty<2?(n?'Spoel':'Refill'):rollsText(n,qty-n)}
 function formOptions(form,qty){
   if(qty<2&&form==='spool')form='mix';
-  return (qty<2?['refill','mix']:['refill','mix','spool']).map(v=>{const n=spoolCount(v,qty),text=qty<2?(n?'Spoel':'Refill'):rollsText(n,qty-n);return `<option value="${v}" ${v===form?'selected':''}>${text}</option>`}).join('');
+  return (qty<2?['refill','mix']:['refill','mix','spool']).map(v=>`<option value="${v}" ${v===form?'selected':''}>${formText(v,qty)}</option>`).join('');
 }
 // Controleert de keuze met wat je hebt; level 'warn' = waarschijnlijk een vergissing.
 function formAdvice(f,form,spoolInList=false){
@@ -716,7 +717,7 @@ function renderOrderList(){
   const all=orderItems(),rolls=all.reduce((a,x)=>a+x.qty,0),spools=all.reduce((a,x)=>a+x.spools,0);
   $('orderTotal').innerHTML=all.length?`Totaal: <strong>${plural(rolls,'rol','rollen')}</strong> (${rollsText(spools,rolls-spools)}) van ${plural(new Set(all.map(x=>x.f.id)).size,'filament','filamenten')}`:'';
   const q=orderListSearch.value.trim();
-  $('orderList').innerHTML=all.filter(x=>matchesSearch(searchText(x.f),q)).map(x=>`<div class="row"><button type="button" class="plain row-open" data-action="edit-filament" data-id="${esc(x.f.id)}" title="Instellingen van dit filament openen">${spoolSvg(x.f,100)}<span class="row-main"><strong>${filamentLabelHtml(x.f)}</strong><small>${supplierLine(x.f)}</small><small>${x.entry?'Zelf toegevoegd':`Nog ${num(totalStock(x.f.id))} op voorraad, minimum ${num(x.f.min)}${x.qty!==x.suggested?`. Voorgesteld: ${x.suggested}`:''}`}</small>${adviceHtml(formAdvice(x.f,x.form,x.spoolInList))}</span></button><div class="order-controls"><div class="stepper" role="group" aria-label="Aantal ${esc(label(x.f))}"><button type="button" data-action="order-step" data-id="${esc(x.f.id)}" data-entry="${esc(x.entry||'')}" data-step="-1" aria-label="Eén minder" ${x.qty<=1?'disabled':''}>−</button><strong>${x.qty}</strong><button type="button" data-action="order-step" data-id="${esc(x.f.id)}" data-entry="${esc(x.entry||'')}" data-step="1" aria-label="Eén meer" ${x.qty>=99?'disabled':''}>+</button></div><select class="form-select" data-form-for="${esc(x.f.id)}" data-entry="${esc(x.entry||'')}" aria-label="Spoel of refill voor ${esc(label(x.f))}">${formOptions(x.form,x.qty)}</select></div><div class="row-actions">${x.entry?`<button type="button" data-action="remove-manual" data-id="${esc(x.entry)}">Weghalen</button>`:''}<button type="button" data-action="order" data-id="${esc(x.f.id)}" data-qty="${x.qty}" data-form="${x.form}" ${x.entry?`data-entry="${esc(x.entry)}"`:''}>Bestellen</button></div></div>`).join('')||empty(q?'Niets gevonden.':'Je hebt van alles genoeg op voorraad.');
+  $('orderList').innerHTML=all.filter(x=>matchesSearch(searchText(x.f),q)).map(x=>`<div class="row"><button type="button" class="plain row-open" data-action="edit-filament" data-id="${esc(x.f.id)}" title="Instellingen van dit filament openen">${spoolSvg(x.f,100)}<span class="row-main"><strong>${filamentLabelHtml(x.f)}</strong><small>${supplierLine(x.f)}</small><small>${x.entry?'Zelf toegevoegd':`Nog ${num(totalStock(x.f.id))} op voorraad, minimum ${num(x.f.min)}${x.qty!==x.suggested?`. Voorgesteld: ${x.suggested}`:''}`}</small>${adviceHtml(formAdvice(x.f,x.form,x.spoolInList))}</span></button><div class="order-controls"><div class="stepper" role="group" aria-label="Aantal ${esc(label(x.f))}"><strong>${x.qty}</strong><span><button type="button" data-action="order-step" data-id="${esc(x.f.id)}" data-entry="${esc(x.entry||'')}" data-step="1" aria-label="Eén meer" ${x.qty>=99?'disabled':''}>+</button><button type="button" data-action="order-step" data-id="${esc(x.f.id)}" data-entry="${esc(x.entry||'')}" data-step="-1" aria-label="Eén minder" ${x.qty<=1?'disabled':''}>−</button></span></div><select class="form-select" style="--chars:${formText(x.form,x.qty).length}" data-form-for="${esc(x.f.id)}" data-entry="${esc(x.entry||'')}" aria-label="Spoel of refill voor ${esc(label(x.f))}">${formOptions(x.form,x.qty)}</select></div><div class="row-actions">${x.entry?`<button type="button" class="remove-x" data-action="remove-manual" data-id="${esc(x.entry)}" title="Van de lijst halen" aria-label="${esc(label(x.f))} van de lijst halen">×</button>`:''}<button type="button" data-action="order" data-id="${esc(x.f.id)}" data-qty="${x.qty}" data-form="${x.form}" ${x.entry?`data-entry="${esc(x.entry)}"`:''}>Bestellen</button></div></div>`).join('')||empty(q?'Niets gevonden.':'Je hebt van alles genoeg op voorraad.');
 }
 orderListSearch.oninput=renderOrderList;
 function renderOrders(){
