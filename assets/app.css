@@ -401,3 +401,4 @@ h3+.refill-block{border-top:0}
 #noOrderSection{margin-top:28px}
 #noOrderSection h2{margin:0 0 4px}
 #noOrderSection .note{margin:0 0 10px}
+@media(min-width:700px){.order-controls .form-select{width:calc(var(--max-chars)*.82ch + 34px)}}
