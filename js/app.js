@@ -1,6 +1,6 @@
 /* Filament Manager 12 – gegevens, schermen en handelingen.
    Synchronisatie staat in sync.js, het opstarten in start.js. */
-const APP_VERSION='12.9.0';
+const APP_VERSION='12.9.1';
 const KEY='filament_manager_v10_0'; // bewust ongewijzigd: bestaande gegevens blijven zichtbaar
 const SOURCE_KEYS=['filament_manager_firebase_test_v9_0_1','filament_manager_v7_1'];
 const SYNC_DIRTY_KEY='filament_manager_v10_0_dirty_v1';
@@ -604,7 +604,7 @@ function renderSelectionBar(kind){
   [...set].forEach(id=>{if(!getStockItem(kind,id))set.delete(id)});
   const bar=document.querySelector(`[data-selection-bar="${kind}"]`);
   bar.hidden=!set.size;
-  bar.querySelector('span').textContent=`${plural(set.size,'sticker','stickers')} geselecteerd${set.size>labelsPerSheet(kind)?`, ${Math.ceil(set.size/labelsPerSheet(kind))} bladen`:''}`;
+  bar.querySelector('span').textContent=`${plural(set.size,'sticker','stickers')} geselecteerd${set.size>LABELS_PER_SHEET?`, ${Math.ceil(set.size/LABELS_PER_SHEET)} bladen`:''}`;
 }
 function printSelection(kind){
   const items=[...selectedLabels[kind]].map(id=>getStockItem(kind,id)).filter(Boolean).sort(byNumber).map(x=>printableLabel({...x,kind}));
@@ -1234,15 +1234,15 @@ function renderLabelScale(){
 }
 labelScaleForm.onsubmit=e=>{
   e.preventDefault();
-  const measured=Number(labelMeasured.value.trim().replace(',','.')),next=Math.round(labelScale()*70/measured*10000)/10000;
-  if(!(measured>=55&&measured<=90)||next<.7||next>1.3)return alert('Vul de gemeten hoogte in millimeter in, bijvoorbeeld 74,5.');
+  const measured=Number(labelMeasured.value.trim().replace(',','.')),next=Math.round(labelScale()*LABEL_HEIGHT/measured*10000)/10000;
+  if(!(measured>=60&&measured<=97)||next<.7||next>1.3)return alert('Vul de gemeten hoogte in millimeter in, bijvoorbeeld 77,5.');
   try{localStorage.setItem(LABEL_SCALE_KEY,next)}catch{return alert('De correctie kon niet bewaard worden op dit toestel.')}
   labelMeasured.value='';renderLabelScale();showAppToast('Correctie bewaard. Druk een sticker af om te controleren.');
 };
 labelScaleReset.onclick=()=>{try{localStorage.removeItem(LABEL_SCALE_KEY)}catch{}renderLabelScale();showAppToast('Correctie gewist.')};
 renderLabelScale();
-// Spoelen: 45 x 70 mm, 4 naast elkaar. Refills: 50 x 70 mm, 3 naast elkaar. Telkens 3 rijen op een A4.
-const labelsPerSheet=kind=>kind==='spoel'?12:9;
+// Alle stickers zijn 50 x 75 mm: 3 naast elkaar en 3 rijen op een A4. Spoelen en refills komen op aparte bladen.
+const LABEL_HEIGHT=75,LABELS_PER_SHEET=9;
 function openLabelPrintWindow(items){
   if(!items.length)return false;
   const win=window.open('','_blank');
@@ -1253,8 +1253,8 @@ function openLabelPrintWindow(items){
 
   const sheets=[];
   for(const kind of ['spoel','refill']){
-    const list=items.filter(x=>isRefillLabel(x)===(kind==='refill')),perSheet=labelsPerSheet(kind);
-    for(let i=0;i<list.length;i+=perSheet)sheets.push(`<div class="sheet ${kind==='spoel'?'spools':'refills'}">${list.slice(i,i+perSheet).map(labelHtml).join('')}</div>`);
+    const list=items.filter(x=>isRefillLabel(x)===(kind==='refill'));
+    for(let i=0;i<list.length;i+=LABELS_PER_SHEET)sheets.push(`<div class="sheet">${list.slice(i,i+LABELS_PER_SHEET).map(labelHtml).join('')}</div>`);
   }
 
   win.document.write(`<!doctype html>
@@ -1275,7 +1275,9 @@ function openLabelPrintWindow(items){
       }
       .sheet{
         display:grid;
-        grid-auto-rows:70mm;
+        grid-template-columns:repeat(3,50mm);
+        width:150mm;
+        grid-auto-rows:${LABEL_HEIGHT}mm;
         gap:0;
         height:auto;
         min-height:0;
@@ -1284,14 +1286,12 @@ function openLabelPrintWindow(items){
         justify-content:start;
       }
       .sheet{zoom:${labelScale()}}
-      .sheet.spools{grid-template-columns:repeat(4,45mm);width:180mm}
-      .sheet.refills{grid-template-columns:repeat(3,50mm);width:150mm}
       .sheet+.sheet{break-before:page;page-break-before:always}
       .label{
         width:100%;
-        height:70mm;
-        min-height:70mm;
-        max-height:70mm;
+        height:${LABEL_HEIGHT}mm;
+        min-height:${LABEL_HEIGHT}mm;
+        max-height:${LABEL_HEIGHT}mm;
         padding:2mm;
         border:1px dashed #555;
         background:#fff;
@@ -1303,20 +1303,20 @@ function openLabelPrintWindow(items){
       }
       .label .qr{
         display:block;
-        width:30mm;
-        height:30mm;
-        margin:0 auto 1mm;
+        width:33mm;
+        height:33mm;
+        margin:-1.5mm auto -.5mm;
       }
-      .number{font-size:27pt;font-weight:900;line-height:1;letter-spacing:0}
-      .refill-label .number{color:#c00000;font-size:36pt;line-height:1;letter-spacing:-.5pt;margin:3mm 0;white-space:nowrap}
-      .swatch{height:11mm;border:.4mm solid #000;border-radius:1mm;margin:3mm 1mm 2.5mm}
-      .material{font-size:14pt;font-weight:800;line-height:1.12}
-      .color{font-size:14pt;line-height:1.12}
-      .ref{font-size:9pt;line-height:1.2;margin-top:2mm}
+      .number{font-size:30pt;font-weight:900;line-height:1;letter-spacing:0}
+      .refill-label .number{color:#c00000;font-size:38pt;line-height:1;letter-spacing:-.5pt;margin:3mm 0;white-space:nowrap}
+      .swatch{height:15mm;border:.4mm solid #000;border-radius:1mm;margin:3mm 1mm 2.5mm}
+      .material{font-size:17pt;font-weight:800;line-height:1.12}
+      .color{font-size:17pt;line-height:1.12}
+      .ref{font-size:10pt;line-height:1.2;margin-top:2mm}
       .divider{border-top:1px solid #000;margin:.7mm 0}
-      .main{font-size:14pt;font-weight:900;line-height:1.1}
-      .line{font-size:14pt;font-weight:600;line-height:1.1;margin-top:.4mm}
-      .small{font-size:9pt;line-height:1.15;margin-top:1mm}
+      .main{font-size:17pt;font-weight:900;line-height:1.1}
+      .line{font-size:17pt;font-weight:600;line-height:1.1;margin-top:.4mm}
+      .small{font-size:10pt;line-height:1.15;margin-top:1mm}
       @media screen{
         body{padding:8mm;background:#eee}
         .sheet{background:#fff}
